@@ -58,7 +58,7 @@ cd depyard
 docker compose up --build
 ```
 
-Sign in as `admin` with the password printed by the installer, or read the generated password once from the backend log on a manual install. Change it under **My Account → Profile**, **Admin → Settings**, or by editing `ADMIN_PASSWORD` in `.env` and running `bash install.sh --reload-env`. New registries are seeded disabled, so enable the ones you need under **Admin → Registries**.
+Sign in as `admin` with the password printed by the installer, or read the generated password once from the backend log on a manual install. Change it under **My Account → Profile**, **Admin → Settings**, or by editing `ADMIN_PASSWORD` in `.env` and running `bash install.sh --reload-env`. New installations start with no registry instances. Under **Admin → Registries**, choose **New Registry** and add only the ecosystems you need. Existing instances and stored packages are preserved on upgrade. Set `SEED_DEFAULT_REGISTRY=true` only if you explicitly want a disabled sample catalogue.
 
 ## Connect your tools
 

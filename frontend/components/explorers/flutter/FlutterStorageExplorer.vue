@@ -163,8 +163,9 @@ watch(
 
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div class="max-w-2xl">
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-              {{ registry.name }}
+            <h1 class="flex items-center gap-3 text-2xl sm:text-3xl font-bold tracking-tight">
+              <SharedRegistryIcon :type="registry.type" class="size-7" />
+              <span>{{ registry.name }}</span>
             </h1>
             <p class="mt-1.5 text-sm text-muted-foreground">
               {{

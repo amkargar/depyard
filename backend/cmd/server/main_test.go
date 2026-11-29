@@ -64,6 +64,37 @@ func discardLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError}))
 }
 
+func TestFreshInstallationStartsWithoutRegistryInstances(t *testing.T) {
+	ctx := context.Background()
+	mgr, _ := seedTestManager(t)
+	t.Setenv("SEED_DEFAULT_REGISTRY", "")
+	cfg := config.Load()
+
+	seedDefaultInstances(ctx, discardLogger(), cfg, mgr)
+	instances, err := mgr.ListInstances(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(instances) != 0 {
+		t.Fatalf("fresh installation should have no instances, got %d", len(instances))
+	}
+
+	// Registering ecosystem capabilities still permits administrators to create
+	// exactly the instance they need, without repopulating the catalogue later.
+	created, err := mgr.CreateInstance(ctx, &registry.Instance{
+		Name: "My npm", Slug: "my-npm", Type: npm.RegistryType, Enabled: true,
+		Mode: registry.ModeHosted, Visibility: registry.VisibilityPublic,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedDefaultInstances(ctx, discardLogger(), cfg, mgr)
+	instances, err = mgr.ListInstances(ctx)
+	if err != nil || len(instances) != 1 || instances[0].ID != created.ID {
+		t.Fatalf("manual instance was not preserved: instances=%+v err=%v", instances, err)
+	}
+}
+
 // TestSeedDefaultInstancesAreAddedButDisabled verifies the first-install
 // catalogue: every known registry is persisted, none accepts traffic yet.
 func TestSeedDefaultInstancesAreAddedButDisabled(t *testing.T) {

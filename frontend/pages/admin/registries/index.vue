@@ -113,6 +113,7 @@ onMounted(loadData)
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-2 min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
+                <SharedRegistryIcon :type="reg.type" class="size-7" />
                 <NuxtLink
                   :to="`/admin/registries/${reg.id}`"
                   class="text-base font-semibold text-foreground hover:text-primary transition-colors"

@@ -8,7 +8,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "icons:generate": "node scripts/generate-registry-icons.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "shadcn-nuxt": "^2.9.0",
+    "simple-icons": "^16.39.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.4.0",
     "typescript": "^5.7.3",

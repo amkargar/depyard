@@ -335,7 +335,10 @@ onMounted(async () => {
       <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-2xl font-bold tracking-tight">{{ reg.name }}</h1>
+            <h1 class="flex items-center gap-3 text-2xl font-bold tracking-tight">
+              <SharedRegistryIcon :type="reg.type" class="size-7" />
+              <span>{{ reg.name }}</span>
+            </h1>
             <UiBadge variant="secondary" class="uppercase font-mono text-[10px]">{{
               reg.type
             }}</UiBadge>
@@ -362,6 +365,7 @@ onMounted(async () => {
             size="sm"
             type="button"
             class="inline-flex items-center gap-2 font-mono"
+            aria-label="Copy registry endpoint"
             @click="copyEndpoint"
           >
             <span>{{ fullBaseUrl }}</span>

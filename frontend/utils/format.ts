@@ -48,12 +48,50 @@ export function formatRelative(iso: string | undefined | null): string {
 }
 
 export async function copyText(text: string): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false
+
   try {
-    await navigator.clipboard.writeText(text)
-    return true
+    if (window.navigator.clipboard?.writeText) {
+      await window.navigator.clipboard.writeText(text)
+      return true
+    }
   } catch {
-    return false
+    // Plain HTTP deployments and denied Clipboard API permissions still need
+    // the synchronous copy path, invoked from the user's original click.
   }
+
+  const focused = document.activeElement
+  const selection = window.getSelection()
+  const ranges = selection
+    ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+    : []
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.readOnly = true
+  textarea.tabIndex = -1
+  textarea.setAttribute('aria-hidden', 'true')
+  textarea.className = 'fixed start-0 top-0 opacity-0 pointer-events-none'
+  let copied = false
+  try {
+    document.body.append(textarea)
+    textarea.select()
+    textarea.setSelectionRange(0, text.length)
+    copied = document.execCommand('copy')
+  } catch {
+    copied = false
+  } finally {
+    textarea.remove()
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
+    if (selection) {
+      selection.removeAllRanges()
+      for (const range of ranges) selection.addRange(range)
+    }
+  }
+
+  if (!copied) {
+    window.dispatchEvent(new CustomEvent('depyard:copy-failed', { detail: { text } }))
+  }
+  return copied
 }
 
 /**

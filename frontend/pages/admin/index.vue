@@ -214,7 +214,9 @@ onMounted(loadOverview)
                 class="rounded-lg border bg-muted/30 p-3 space-y-1.5"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-sm font-semibold text-foreground">{{ t.display_name }}</span>
+                  <span class="flex items-center gap-2 text-sm font-semibold text-foreground"
+                    ><SharedRegistryIcon :type="t.type" />{{ t.display_name }}</span
+                  >
                   <UiBadge variant="secondary" class="font-mono uppercase text-[10px]">{{
                     t.type
                   }}</UiBadge>
@@ -265,8 +267,8 @@ onMounted(loadOverview)
               <UiTableBody>
                 <UiTableRow v-for="reg in overview.registries" :key="reg.id">
                   <UiTableCell>
-                    <div class="font-medium text-foreground">
-                      {{ reg.name }}
+                    <div class="flex items-center gap-2 font-medium text-foreground">
+                      <SharedRegistryIcon :type="reg.type" />{{ reg.name }}
                     </div>
                     <div class="font-mono text-xs text-muted-foreground">/r/{{ reg.slug }}</div>
                   </UiTableCell>
