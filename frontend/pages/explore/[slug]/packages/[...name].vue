@@ -43,7 +43,7 @@ watch(slug, loadRegistry)
 <template>
   <div>
     <div v-if="loading" class="mx-auto max-w-6xl px-4 sm:px-6 py-12">
-      <div class="h-44 rounded-xl border bg-card animate-pulse" />
+      <UiSkeleton class="h-44 rounded-xl" />
     </div>
 
     <div v-else-if="errorMsg" class="mx-auto max-w-3xl px-4 sm:px-6 py-12 space-y-4">

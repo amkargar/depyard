@@ -15,8 +15,8 @@ const pct = computed(() => {
 })
 
 const barColor = computed(() => {
-  if (pct.value >= 90) return 'bg-red-500'
-  if (pct.value >= 75) return 'bg-amber-500'
+  if (pct.value >= 90) return 'bg-primary'
+  if (pct.value >= 75) return 'bg-primary'
   return 'bg-primary'
 })
 </script>
@@ -26,13 +26,22 @@ const barColor = computed(() => {
     <div class="flex items-center justify-between text-xs">
       <span class="font-medium text-foreground">{{ formatBytes(usedBytes) }}</span>
       <span class="text-muted-foreground">
-        {{ quotaBytes > 0 ? `of ${formatBytes(quotaBytes)} (${pct.toFixed(0)}%)` : 'No quota limit' }}
+        {{
+          quotaBytes > 0 ? `of ${formatBytes(quotaBytes)} (${pct.toFixed(0)}%)` : 'No quota limit'
+        }}
       </span>
     </div>
     <UiProgress v-if="quotaBytes > 0" :model-value="pct" :bar-class="barColor" />
-    <div v-if="!compact && (hostedBytes || cachedBytes)" class="flex items-center gap-3 text-[11px] text-muted-foreground">
-      <span>Hosted: <strong class="text-foreground">{{ formatBytes(hostedBytes) }}</strong></span>
-      <span>Cached: <strong class="text-foreground">{{ formatBytes(cachedBytes) }}</strong></span>
+    <div
+      v-if="!compact && (hostedBytes || cachedBytes)"
+      class="flex items-center gap-3 text-[11px] text-muted-foreground"
+    >
+      <span
+        >Hosted: <strong class="text-foreground">{{ formatBytes(hostedBytes) }}</strong></span
+      >
+      <span
+        >Cached: <strong class="text-foreground">{{ formatBytes(cachedBytes) }}</strong></span
+      >
     </div>
   </div>
 </template>

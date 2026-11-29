@@ -1,0 +1,326 @@
+{
+  "base_commit": "8f408c84d6fe8f37398d9245b9cd15aa5032f58b",
+  "environment": "Disposable local backend, memory metadata, filesystem blobs, public upstreams via execution environment proxy. Not the user deployment.",
+  "live_results": [
+    {
+      "kind": "pub-metadata",
+      "path": "/r/pub-public/api/packages/plugin_platform_interface",
+      "status": 200,
+      "bytes": 15345,
+      "cache": null,
+      "seconds": 3.45
+    },
+    {
+      "kind": "pub-archive",
+      "path": "/r/pub-public/packages/plugin_platform_interface/versions/2.1.8.tar.gz",
+      "status": 200,
+      "bytes": 7084,
+      "cache": "MISS",
+      "seconds": 3.53
+    },
+    {
+      "kind": "npm-metadata",
+      "path": "/r/npm-packages/is-number",
+      "status": 200,
+      "bytes": 35812,
+      "cache": null,
+      "seconds": 6.53
+    },
+    {
+      "kind": "npm-archive",
+      "path": "/r/npm-packages/is-number/-/is-number-7.0.0.tgz",
+      "status": 200,
+      "bytes": 3730,
+      "cache": "MISS",
+      "seconds": 6.54
+    },
+    {
+      "kind": "pypi-index",
+      "path": "/r/python-packages/simple/six/",
+      "status": 200,
+      "bytes": 10628,
+      "cache": null,
+      "seconds": 4.99
+    },
+    {
+      "kind": "go-info",
+      "path": "/r/go-proxy/github.com/pkg/errors/@v/v0.9.1.info",
+      "status": 200,
+      "bytes": 51,
+      "cache": null,
+      "seconds": 4.94
+    },
+    {
+      "kind": "go-zip",
+      "path": "/r/go-proxy/github.com/pkg/errors/@v/v0.9.1.zip",
+      "status": 200,
+      "bytes": 17866,
+      "cache": "MISS",
+      "seconds": 1.54
+    },
+    {
+      "kind": "flutter-manifest",
+      "path": "/r/flutter-storage/flutter_infra_release/releases/releases_linux.json",
+      "status": 200,
+      "bytes": 224804,
+      "cache": "MISS",
+      "seconds": 4.71
+    },
+    {
+      "kind": "alpine-index",
+      "path": "/r/alpine/v3.23/main/x86_64/APKINDEX.tar.gz",
+      "status": 200,
+      "bytes": 523615,
+      "cache": null,
+      "seconds": 3.29
+    },
+    {
+      "kind": "cargo-config",
+      "path": "/r/cargo/config.json",
+      "status": 200,
+      "bytes": 122,
+      "cache": null,
+      "seconds": 0.0
+    },
+    {
+      "kind": "cargo-index",
+      "path": "/r/cargo/se/rd/serde",
+      "status": 200,
+      "bytes": 164874,
+      "cache": null,
+      "seconds": 3.61
+    },
+    {
+      "kind": "composer-index",
+      "path": "/r/composer/packages.json",
+      "status": 200,
+      "bytes": 888,
+      "cache": null,
+      "seconds": 3.46
+    },
+    {
+      "kind": "conan-ping",
+      "path": "/r/conan/v1/ping",
+      "status": 200,
+      "bytes": 0,
+      "cache": null,
+      "seconds": 0.0
+    },
+    {
+      "kind": "conda-index",
+      "path": "/r/conda/linux-64/current_repodata.json",
+      "status": 200,
+      "bytes": 19431413,
+      "cache": null,
+      "seconds": 4.46
+    },
+    {
+      "kind": "cran-index",
+      "path": "/r/cran/src/contrib/PACKAGES.gz",
+      "status": 200,
+      "bytes": 1992077,
+      "cache": null,
+      "seconds": 3.72
+    },
+    {
+      "kind": "debian-index",
+      "path": "/r/debian/dists/stable/InRelease",
+      "status": 200,
+      "bytes": 140420,
+      "cache": null,
+      "seconds": 3.9
+    },
+    {
+      "kind": "helm-index",
+      "path": "/r/helm/index.yaml",
+      "status": 200,
+      "bytes": 11736589,
+      "cache": null,
+      "seconds": 7.07
+    },
+    {
+      "kind": "huggingface-file",
+      "path": "/r/huggingface/gpt2/resolve/main/config.json",
+      "status": 200,
+      "bytes": 665,
+      "cache": null,
+      "seconds": 4.4
+    },
+    {
+      "kind": "ivy-pom",
+      "path": "/r/ivy/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom",
+      "status": 404,
+      "error": "Not Found\n",
+      "seconds": 0.0
+    },
+    {
+      "kind": "maven-pom",
+      "path": "/r/maven/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom",
+      "status": 200,
+      "bytes": 31256,
+      "cache": null,
+      "seconds": 3.73
+    },
+    {
+      "kind": "nix-index",
+      "path": "/r/nix/nix-cache-info",
+      "status": 200,
+      "bytes": 51,
+      "cache": null,
+      "seconds": 5.9
+    },
+    {
+      "kind": "nuget-index",
+      "path": "/r/nuget/index.json",
+      "status": 200,
+      "bytes": 193,
+      "cache": null,
+      "seconds": 0.0
+    },
+    {
+      "kind": "nuget-versions",
+      "path": "/r/nuget/flat/newtonsoft.json/index.json",
+      "status": 200,
+      "bytes": 1462,
+      "cache": null,
+      "seconds": 4.17
+    },
+    {
+      "kind": "oci-discovery",
+      "path": "/v2/",
+      "status": 200,
+      "bytes": 3,
+      "cache": null,
+      "seconds": 0.0
+    },
+    {
+      "kind": "pacman-index",
+      "path": "/r/pacman/core/os/x86_64/core.db",
+      "status": 200,
+      "bytes": 130488,
+      "cache": null,
+      "seconds": 4.35
+    },
+    {
+      "kind": "rpm-index",
+      "path": "/r/rpm/releases/44/Everything/x86_64/os/repodata/repomd.xml",
+      "status": 200,
+      "bytes": 5966,
+      "cache": null,
+      "seconds": 4.0
+    },
+    {
+      "kind": "rubygems-index",
+      "path": "/r/rubygems/specs.4.8.gz",
+      "status": 200,
+      "bytes": 6423230,
+      "cache": null,
+      "seconds": 4.32
+    },
+    {
+      "kind": "npm-install",
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "kind": "pip-download",
+      "exit_code": 1,
+      "seconds": 0.3
+    },
+    {
+      "kind": "go-download",
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "kind": "pip-download-legacy",
+      "exit_code": 0,
+      "seconds": 4.16
+    },
+    {
+      "kind": "pub-archive-warm",
+      "path": "/r/pub-public/packages/plugin_platform_interface/versions/2.1.8.tar.gz",
+      "status": 200,
+      "bytes": 7084,
+      "cache": "HIT",
+      "seconds": 0.0
+    },
+    {
+      "kind": "npm-archive-warm",
+      "path": "/r/npm-packages/is-number/-/is-number-7.0.0.tgz",
+      "status": 200,
+      "bytes": 3730,
+      "cache": "HIT",
+      "seconds": 0.0
+    },
+    {
+      "kind": "go-zip-warm",
+      "path": "/r/go-proxy/github.com/pkg/errors/@v/v0.9.1.zip",
+      "status": 200,
+      "bytes": 17866,
+      "cache": "HIT",
+      "seconds": 0.0
+    }
+  ],
+  "baseline_backend": {
+    "race_tests_passed": 196,
+    "optional_tests_skipped": 3,
+    "failures": 0
+  },
+  "optional_clients_final": {
+    "APT": "passed",
+    "Go": "passed",
+    "Conan 1": "passed",
+    "Conan 2": "passed",
+    "Hugging Face Python": "passed after installing test environment socksio dependency"
+  },
+  "known_failure": "pip default resolver gets HTTP 404 for advertised PEP 658 wheel metadata; legacy-resolver download succeeded",
+  "frontend_browser": {
+    "results": [
+      {
+        "font": {
+          "family": "\"Figtree Variable\", sans-serif",
+          "loaded": true,
+          "primary": "oklch(20.5% 0 0)"
+        }
+      },
+      {
+        "name": "public directory, Neutral tokens, self-hosted Figtree",
+        "passed": true
+      },
+      {
+        "name": "sign in and administrator overview",
+        "passed": true
+      },
+      {
+        "name": "registry creation dialog and standard Select",
+        "passed": true
+      },
+      {
+        "name": "Pub package detail and keyboard accessible Maia tabs",
+        "passed": true
+      },
+      {
+        "name": "Flutter explorer and tab selection",
+        "passed": true
+      },
+      {
+        "name": "registry settings tab selection",
+        "passed": true
+      },
+      {
+        "name": "dark theme",
+        "passed": true
+      },
+      {
+        "name": "mobile directory and admin navigation",
+        "passed": true
+      }
+    ],
+    "errors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  }
+}

@@ -9,7 +9,7 @@ import {
   AlertTriangle,
   Copy,
   Check,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import type { FlutterVersionRegistry, FlutterVersionEntry } from '~/types/registry'
 import { formatDateTime, copyText } from '~/utils/format'
 
@@ -42,7 +42,9 @@ async function load() {
   loading.value = true
   errorMsg.value = ''
   try {
-    const res = await apiFetch<{ registry?: FlutterVersionRegistry } & FlutterVersionRegistry>(props.endpoint)
+    const res = await apiFetch<{ registry?: FlutterVersionRegistry } & FlutterVersionRegistry>(
+      props.endpoint,
+    )
     // Admin endpoint wraps the snapshot as { registry: {...} }; the registry-native endpoint
     // (GET /r/<slug>/api/registry) returns the snapshot directly.
     data.value = (res.registry ?? (res as FlutterVersionRegistry)) || null
@@ -70,7 +72,12 @@ const channelOptions = computed(() => [
 const filtered = computed<FlutterVersionEntry[]>(() => {
   const q = search.value.trim().toLowerCase()
   return (data.value?.versions || []).filter((v) => {
-    if (channelFilter.value && channelFilter.value !== '__all__' && v.channel !== channelFilter.value) return false
+    if (
+      channelFilter.value &&
+      channelFilter.value !== '__all__' &&
+      v.channel !== channelFilter.value
+    )
+      return false
     if (!q) return true
     return (
       v.version.toLowerCase().includes(q) ||
@@ -107,8 +114,9 @@ onMounted(load)
           Flutter SDK Version Registry
         </h2>
         <p class="text-xs text-muted-foreground">
-          Every Flutter release this mirror can serve, with the FLUTTER_STORAGE_BASE_URL resolution used
-          for each version. Generated from the upstream <code class="font-mono">releases_*.json</code> manifests.
+          Every Flutter release this mirror can serve, with the FLUTTER_STORAGE_BASE_URL resolution
+          used for each version. Generated from the upstream
+          <code class="font-mono">releases_*.json</code> manifests.
         </p>
       </div>
       <UiButton variant="outline" size="sm" :disabled="loading" @click="load">
@@ -120,12 +128,12 @@ onMounted(load)
     <SharedErrorBanner :message="errorMsg" />
     <div
       v-if="errorMsg && unavailableHint"
-      class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+      class="rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground"
     >
       {{ unavailableHint }}
     </div>
 
-    <div v-if="loading && !data" class="h-32 rounded-xl border bg-card animate-pulse" />
+    <UiSkeleton v-if="loading && !data" class="h-32 rounded-xl" />
 
     <template v-else-if="data">
       <!-- Summary: channels -->
@@ -135,11 +143,15 @@ onMounted(load)
           :key="ch.name"
           class="rounded-lg border bg-card p-3 space-y-1"
         >
-          <div class="flex items-center gap-1.5 text-xs font-medium capitalize text-muted-foreground">
+          <div
+            class="flex items-center gap-1.5 text-xs font-medium capitalize text-muted-foreground"
+          >
             <GitBranch class="h-3.5 w-3.5" />
             {{ ch.name }} channel
           </div>
-          <div class="font-mono text-sm font-semibold">{{ ch.current_release || 'unknown' }}</div>
+          <div class="font-mono text-sm font-semibold">
+            {{ ch.current_release || 'unknown' }}
+          </div>
           <a
             v-if="ch.manifest_url"
             :href="ch.manifest_url"
@@ -159,20 +171,30 @@ onMounted(load)
         </div>
       </div>
 
-      <div v-if="data.warnings?.length" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+      <div
+        v-if="data.warnings?.length"
+        class="rounded-md border border-border bg-muted p-3 text-xs text-foreground space-y-1"
+      >
         <div class="flex items-center gap-1.5 font-medium">
           <AlertTriangle class="h-3.5 w-3.5" /> Partial release data
         </div>
-        <div v-for="(w, i) in data.warnings" :key="i" class="font-mono text-[11px]">{{ w }}</div>
+        <div v-for="(w, i) in data.warnings" :key="i" class="font-mono text-[11px]">
+          {{ w }}
+        </div>
       </div>
 
       <!-- Storage resolution summary -->
-      <div v-if="showStorage !== false && data.storage?.length" class="rounded-lg border bg-card p-4 space-y-2">
+      <div
+        v-if="showStorage !== false && data.storage?.length"
+        class="rounded-lg border bg-card p-4 space-y-2"
+      >
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             FLUTTER_STORAGE_BASE_URL Resolution
           </div>
-          <UiBadge variant="secondary" class="font-mono text-[10px]">{{ data.storage_name }}</UiBadge>
+          <UiBadge variant="secondary" class="font-mono text-[10px]">{{
+            data.storage_name
+          }}</UiBadge>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div
@@ -182,28 +204,33 @@ onMounted(load)
           >
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono font-medium">{{ cat.name }}</span>
-              <UiBadge :variant="cat.enabled ? 'success' : 'secondary'">
+              <UiBadge :variant="cat.enabled ? 'secondary' : 'secondary'">
                 {{ cat.enabled ? 'Served' : 'Disabled' }}
               </UiBadge>
             </div>
             <div class="text-[11px] text-muted-foreground break-all">
-              Upstream: <span class="font-mono text-foreground">{{ cat.upstream_url }}</span>
-              <span v-if="cat.inherits_upstream" class="ml-1 text-[10px] text-muted-foreground">(inherited)</span>
+              Upstream:
+              <span class="font-mono text-foreground">{{ cat.upstream_url }}</span>
+              <span v-if="cat.inherits_upstream" class="ml-1 text-[10px] text-muted-foreground"
+                >(inherited)</span
+              >
             </div>
             <div class="text-[11px] text-muted-foreground break-all">
-              Mirror: <span class="font-mono text-foreground">{{ cat.mirror_url }}</span>
+              Mirror:
+              <span class="font-mono text-foreground">{{ cat.mirror_url }}</span>
             </div>
             <div class="flex flex-wrap gap-1 pt-0.5">
-              <span
+              <UiBadge
+                variant="secondary"
                 v-for="p in cat.allowed_prefixes"
                 :key="p"
-                class="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]"
+                class="font-mono text-[10px]"
               >
                 /{{ p }}
-              </span>
-              <span class="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              </UiBadge>
+              <UiBadge variant="secondary" class="text-[10px]">
                 manifest TTL {{ cat.manifest_ttl_seconds }}s
-              </span>
+              </UiBadge>
             </div>
           </div>
         </div>
@@ -213,7 +240,7 @@ onMounted(load)
       <div class="flex flex-wrap items-center gap-2">
         <form class="relative flex-1 min-w-[220px] max-w-md" @submit.prevent>
           <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <UiInput v-model="search" placeholder="Filter by version, Dart SDK, or commit hash..." class="pl-9" />
+          <UiInput v-model="search" placeholder="Filter by version, Dart SDK, or commit hash..." />
         </form>
         <UiSelect v-model="channelFilter">
           <UiSelectTrigger class="w-40" aria-label="Filter by channel">
@@ -232,63 +259,74 @@ onMounted(load)
 
       <!-- Version table -->
       <div class="overflow-x-auto rounded-lg border bg-card">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground">
-              <th class="px-4 py-3">Flutter Version</th>
-              <th class="px-4 py-3">Channel</th>
-              <th class="px-4 py-3">Dart SDK</th>
-              <th class="px-4 py-3">Released</th>
-              <th class="px-4 py-3">Platforms</th>
-              <th class="px-4 py-3 text-right">Details</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
+        <UiTable>
+          <UiTableHeader>
+            <UiTableRow>
+              <UiTableHead>Flutter Version</UiTableHead>
+              <UiTableHead>Channel</UiTableHead>
+              <UiTableHead>Dart SDK</UiTableHead>
+              <UiTableHead>Released</UiTableHead>
+              <UiTableHead>Platforms</UiTableHead>
+              <UiTableHead>Details</UiTableHead>
+            </UiTableRow>
+          </UiTableHeader>
+          <UiTableBody>
             <template v-for="v in filtered" :key="v.version">
-              <tr class="hover:bg-muted/20 transition-colors">
-                <td class="px-4 py-3 font-mono text-xs font-medium">
+              <UiTableRow>
+                <UiTableCell>
                   {{ v.version }}
-                  <UiBadge v-if="v.archived" variant="secondary" class="ml-1.5 text-[10px]">archived</UiBadge>
-                </td>
-                <td class="px-4 py-3">
-                  <UiBadge variant="info" class="capitalize">{{ v.channel || 'unknown' }}</UiBadge>
-                </td>
-                <td class="px-4 py-3 font-mono text-xs text-muted-foreground">
+                  <UiBadge v-if="v.archived" variant="secondary" class="ml-1.5 text-[10px]"
+                    >archived</UiBadge
+                  >
+                </UiTableCell>
+                <UiTableCell>
+                  <UiBadge variant="secondary" class="capitalize">{{
+                    v.channel || 'unknown'
+                  }}</UiBadge>
+                </UiTableCell>
+                <UiTableCell>
                   {{ v.dart_sdk_version || '—' }}
-                </td>
-                <td class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                </UiTableCell>
+                <UiTableCell>
                   {{ v.release_date || '—' }}
-                </td>
-                <td class="px-4 py-3">
+                </UiTableCell>
+                <UiTableCell>
                   <div class="flex flex-wrap gap-1">
-                    <span
+                    <UiBadge
+                      variant="secondary"
                       v-for="d in v.downloads"
                       :key="d.archive"
-                      class="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]"
+                      class="font-mono text-[10px]"
                     >
                       {{ d.platform }}
-                    </span>
+                    </UiBadge>
                   </div>
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <button
+                </UiTableCell>
+                <UiTableCell>
+                  <UiButton
+                    variant="outline"
+                    size="sm"
                     type="button"
-                    class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-primary hover:bg-muted"
+                    class="inline-flex items-center gap-1"
                     @click="toggleExpand(v.version)"
                   >
                     {{ expanded === v.version ? 'Hide' : 'Storage & URLs' }}
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="expanded === v.version" class="bg-muted/10">
-                <td colspan="6" class="px-4 py-4 space-y-3">
+                  </UiButton>
+                </UiTableCell>
+              </UiTableRow>
+              <UiTableRow v-if="expanded === v.version">
+                <UiTableCell colspan="6">
                   <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                     <div class="rounded-md border bg-card p-3 space-y-1.5">
-                      <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                      >
                         Downloads
                       </div>
                       <div v-for="d in v.downloads" :key="d.archive" class="text-xs space-y-0.5">
-                        <div class="font-mono text-[11px] break-all">{{ d.archive }}</div>
+                        <div class="font-mono text-[11px] break-all">
+                          {{ d.archive }}
+                        </div>
                         <div class="flex flex-wrap items-center gap-2">
                           <a
                             :href="d.mirror_url"
@@ -309,45 +347,50 @@ onMounted(load)
                     </div>
 
                     <div class="rounded-md border bg-card p-3 space-y-1.5">
-                      <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                      >
                         Storage Resolution
                       </div>
                       <div v-for="st in v.storage" :key="st.path" class="text-xs space-y-0.5 pb-1">
                         <div class="flex items-center gap-1.5">
-                          <UiBadge variant="secondary" class="text-[10px]">{{ st.category }}</UiBadge>
-                          <span
-                            v-if="st.inherited_from"
-                            class="text-[10px] text-muted-foreground"
-                          >
+                          <UiBadge variant="secondary" class="text-[10px]">{{
+                            st.category
+                          }}</UiBadge>
+                          <span v-if="st.inherited_from" class="text-[10px] text-muted-foreground">
                             inherits {{ st.inherited_from }} upstream
                           </span>
                         </div>
-                        <div class="font-mono text-[11px] break-all">{{ st.mirror_url }}</div>
+                        <div class="font-mono text-[11px] break-all">
+                          {{ st.mirror_url }}
+                        </div>
                         <div class="font-mono text-[10px] text-muted-foreground break-all">
                           upstream → {{ st.upstream_url }}
                         </div>
                       </div>
-                      <button
+                      <UiButton
+                        variant="outline"
+                        size="sm"
                         type="button"
-                        class="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                        class="inline-flex items-center gap-1 text-[11px]"
                         @click="copySnippet(v.version, v.registry_entry_url)"
                       >
                         <Check v-if="copiedKey === v.version" class="h-2.5 w-2.5" />
                         <Copy v-else class="h-2.5 w-2.5" />
                         Copy registry entry URL
-                      </button>
+                      </UiButton>
                     </div>
                   </div>
-                </td>
-              </tr>
+                </UiTableCell>
+              </UiTableRow>
             </template>
-            <tr v-if="filtered.length === 0">
-              <td colspan="6" class="px-4 py-10 text-center text-sm text-muted-foreground">
+            <UiTableRow v-if="filtered.length === 0">
+              <UiTableCell colspan="6">
                 No Flutter versions match the current filters.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </UiTableCell>
+            </UiTableRow>
+          </UiTableBody>
+        </UiTable>
       </div>
     </template>
   </div>

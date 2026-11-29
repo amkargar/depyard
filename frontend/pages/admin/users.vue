@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Trash2, Shield, User as UserIcon, Pencil } from 'lucide-vue-next'
+import { Plus, Trash2, Shield, User as UserIcon, Pencil } from '@lucide/vue'
 import type { User } from '~/types/registry'
 import { formatDate } from '~/utils/format'
 
@@ -41,7 +41,9 @@ async function loadUsers() {
   try {
     const res = await apiFetch<{ users: User[] }>('/api/admin/users')
     users.value = res.users || []
-    const profile = await apiFetch<{ min_password_length: number }>('/api/admin/profile').catch(() => null)
+    const profile = await apiFetch<{ min_password_length: number }>('/api/admin/profile').catch(
+      () => null,
+    )
     if (profile?.min_password_length) minPasswordLength.value = profile.min_password_length
   } catch (err: any) {
     errorMsg.value = err?.message || 'Failed to load users'
@@ -142,7 +144,9 @@ onMounted(loadUsers)
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Users</h1>
-        <p class="text-sm text-muted-foreground">Manage platform administrators and developer accounts.</p>
+        <p class="text-sm text-muted-foreground">
+          Manage platform administrators and developer accounts.
+        </p>
       </div>
       <UiButton size="sm" @click="createOpen = true">
         <Plus class="h-4 w-4" />
@@ -153,73 +157,75 @@ onMounted(loadUsers)
     <SharedErrorBanner :message="errorMsg" />
 
     <UiCard class="overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground">
-              <th class="px-5 py-3">User</th>
-              <th class="px-4 py-3">Role</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3">Created</th>
-              <th class="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <tr v-if="loading">
-              <td colspan="5" class="px-5 py-8 text-center text-muted-foreground">Loading users...</td>
-            </tr>
-            <tr v-for="u in users" :key="u.id" class="hover:bg-muted/20">
-              <td class="px-5 py-3.5">
-                <div class="font-medium text-foreground flex items-center gap-2">
-                  <component
-                    :is="u.role === 'admin' ? Shield : UserIcon"
-                    class="h-3.5 w-3.5 text-muted-foreground"
-                  />
-                  {{ u.username }}
-                </div>
-                <div class="text-xs text-muted-foreground">{{ u.email || '—' }}</div>
-              </td>
-              <td class="px-4 py-3.5">
-                <UiBadge :variant="u.role === 'admin' ? 'info' : 'secondary'" class="capitalize">
-                  {{ u.role }}
-                </UiBadge>
-              </td>
-              <td class="px-4 py-3.5">
-                <UiBadge :variant="u.disabled ? 'destructive' : 'success'">
-                  {{ u.disabled ? 'Disabled' : 'Active' }}
-                </UiBadge>
-              </td>
-              <td class="px-4 py-3.5 text-xs text-muted-foreground">{{ formatDate(u.created_at) }}</td>
-              <td class="px-4 py-3.5 text-right">
-                <div class="inline-flex items-center gap-2">
-                  <UiButton
-                    variant="ghost"
-                    size="sm"
-                    title="Edit user"
-                    @click="openEdit(u)"
+      <UiCardContent>
+        <div class="overflow-x-auto">
+          <UiTable>
+            <UiTableHeader>
+              <UiTableRow>
+                <UiTableHead>User</UiTableHead>
+                <UiTableHead>Role</UiTableHead>
+                <UiTableHead>Status</UiTableHead>
+                <UiTableHead>Created</UiTableHead>
+                <UiTableHead>Actions</UiTableHead>
+              </UiTableRow>
+            </UiTableHeader>
+            <UiTableBody>
+              <UiTableRow v-if="loading">
+                <UiTableCell colspan="5">Loading users...</UiTableCell>
+              </UiTableRow>
+              <UiTableRow v-for="u in users" :key="u.id">
+                <UiTableCell>
+                  <div class="font-medium text-foreground flex items-center gap-2">
+                    <component
+                      :is="u.role === 'admin' ? Shield : UserIcon"
+                      class="h-3.5 w-3.5 text-muted-foreground"
+                    />
+                    {{ u.username }}
+                  </div>
+                  <div class="text-xs text-muted-foreground">
+                    {{ u.email || '—' }}
+                  </div>
+                </UiTableCell>
+                <UiTableCell>
+                  <UiBadge
+                    :variant="u.role === 'admin' ? 'secondary' : 'secondary'"
+                    class="capitalize"
                   >
-                    <Pencil class="h-3.5 w-3.5" />
-                  </UiButton>
-                  <UiSwitch
-                    v-if="u.id !== currentUser?.id"
-                    :model-value="!u.disabled"
-                    :aria-label="`Toggle ${u.username}`"
-                    @update:model-value="toggleDisabled(u)"
-                  />
-                  <UiButton
-                    v-if="u.id !== currentUser?.id"
-                    variant="ghost"
-                    size="sm"
-                    @click="handleDelete(u)"
-                  >
-                    <Trash2 class="h-3.5 w-3.5 text-red-600" />
-                  </UiButton>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                    {{ u.role }}
+                  </UiBadge>
+                </UiTableCell>
+                <UiTableCell>
+                  <UiBadge :variant="u.disabled ? 'destructive' : 'secondary'">
+                    {{ u.disabled ? 'Disabled' : 'Active' }}
+                  </UiBadge>
+                </UiTableCell>
+                <UiTableCell>{{ formatDate(u.created_at) }}</UiTableCell>
+                <UiTableCell>
+                  <div class="inline-flex items-center gap-2">
+                    <UiButton variant="ghost" size="sm" title="Edit user" @click="openEdit(u)">
+                      <Pencil class="h-3.5 w-3.5" />
+                    </UiButton>
+                    <UiSwitch
+                      v-if="u.id !== currentUser?.id"
+                      :model-value="!u.disabled"
+                      :aria-label="`Toggle ${u.username}`"
+                      @update:model-value="toggleDisabled(u)"
+                    />
+                    <UiButton
+                      v-if="u.id !== currentUser?.id"
+                      variant="ghost"
+                      size="sm"
+                      @click="handleDelete(u)"
+                    >
+                      <Trash2 class="h-3.5 w-3.5 text-destructive" />
+                    </UiButton>
+                  </div>
+                </UiTableCell>
+              </UiTableRow>
+            </UiTableBody>
+          </UiTable>
+        </div>
+      </UiCardContent>
     </UiCard>
 
     <UiDialog :open="editOpen" @update:open="(v) => (editOpen = v)">
@@ -227,24 +233,29 @@ onMounted(loadUsers)
         <UiDialogHeader>
           <UiDialogTitle>{{ `Edit ${editing?.username || 'user'}` }}</UiDialogTitle>
           <UiDialogDescription>
-            Changing a password, role, or status invalidates that user's sessions and personal tokens.
+            Changing a password, role, or status invalidates that user's sessions and personal
+            tokens.
           </UiDialogDescription>
         </UiDialogHeader>
         <form id="user-edit-form" class="space-y-4" @submit.prevent="handleEdit">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Username</label>
+            <UiLabel>Username</UiLabel>
             <UiInput v-model="editForm.username" required />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Email</label>
+            <UiLabel>Email</UiLabel>
             <UiInput v-model="editForm.email" type="email" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">New password (leave empty to keep current)</label>
-            <UiInput v-model="editForm.password" type="password" :placeholder="`min ${minPasswordLength} chars`" />
+            <UiLabel>New password (leave empty to keep current)</UiLabel>
+            <UiInput
+              v-model="editForm.password"
+              type="password"
+              :placeholder="`min ${minPasswordLength} chars`"
+            />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Role</label>
+            <UiLabel>Role</UiLabel>
             <UiSelect v-model="editForm.role">
               <UiSelectTrigger aria-label="User role">
                 <UiSelectValue />
@@ -257,7 +268,7 @@ onMounted(loadUsers)
             </UiSelect>
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Status</label>
+            <UiLabel>Status</UiLabel>
             <UiSelect
               :model-value="editForm.disabled ? 'disabled' : 'active'"
               @update:model-value="(v) => (editForm.disabled = v === 'disabled')"
@@ -288,19 +299,19 @@ onMounted(loadUsers)
         </UiDialogHeader>
         <form id="user-form" class="space-y-4" @submit.prevent="handleCreate">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Username</label>
+            <UiLabel>Username</UiLabel>
             <UiInput v-model="form.username" required />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Email</label>
+            <UiLabel>Email</UiLabel>
             <UiInput v-model="form.email" type="email" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Password (min {{ minPasswordLength }} chars)</label>
+            <UiLabel>Password (min {{ minPasswordLength }} chars)</UiLabel>
             <UiInput v-model="form.password" type="password" required />
           </div>
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Role</label>
+            <UiLabel>Role</UiLabel>
             <UiSelect v-model="form.role">
               <UiSelectTrigger aria-label="User role">
                 <UiSelectValue />

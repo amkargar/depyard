@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UserCircle, KeyRound, Save } from 'lucide-vue-next'
+import { UserCircle, KeyRound, Save } from '@lucide/vue'
 import type { User } from '~/types/registry'
 
 definePageMeta({ layout: 'user' })
@@ -7,7 +7,11 @@ definePageMeta({ layout: 'user' })
 const { user, isAdmin, refresh } = useAuth()
 
 const profileForm = reactive({ username: '', email: '' })
-const passwordForm = reactive({ current_password: '', new_password: '', confirm_password: '' })
+const passwordForm = reactive({
+  current_password: '',
+  new_password: '',
+  confirm_password: '',
+})
 
 const loadingProfile = ref(true)
 const savingProfile = ref(false)
@@ -40,7 +44,10 @@ async function saveProfile() {
   try {
     await apiFetch('/api/admin/profile', {
       method: 'PUT',
-      body: JSON.stringify({ username: profileForm.username, email: profileForm.email }),
+      body: JSON.stringify({
+        username: profileForm.username,
+        email: profileForm.email,
+      }),
     })
     profileSuccess.value = 'Profile updated.'
     await refresh(true)
@@ -99,84 +106,102 @@ onMounted(loadProfile)
 
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- Account details -->
-      <UiCard class="p-5 space-y-4">
-        <div class="flex items-center gap-2">
-          <UserCircle class="h-4 w-4 text-muted-foreground" />
-          <h2 class="text-sm font-semibold">Account details</h2>
-        </div>
-
-        <div v-if="loadingProfile" class="text-sm text-muted-foreground">Loading your profile...</div>
-
-        <template v-else>
-          <SharedErrorBanner :message="profileError" />
-
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Username</label>
-            <UiInput v-model="profileForm.username" autocomplete="username" />
+      <UiCard>
+        <UiCardContent class="space-y-4">
+          <div class="flex items-center gap-2">
+            <UserCircle class="h-4 w-4 text-muted-foreground" />
+            <h2 class="text-sm font-semibold">Account details</h2>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Email</label>
-            <UiInput v-model="profileForm.email" type="email" autocomplete="email" />
+          <div v-if="loadingProfile" class="text-sm text-muted-foreground">
+            Loading your profile...
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Role</label>
-            <UiInput :model-value="isAdmin ? 'Administrator' : 'User'" disabled />
-            <p class="text-[11px] text-muted-foreground">
-              Only an administrator can change your role or account status.
+          <template v-else>
+            <SharedErrorBanner :message="profileError" />
+
+            <div class="space-y-1.5">
+              <UiLabel>Username</UiLabel>
+              <UiInput v-model="profileForm.username" autocomplete="username" />
+            </div>
+
+            <div class="space-y-1.5">
+              <UiLabel>Email</UiLabel>
+              <UiInput v-model="profileForm.email" type="email" autocomplete="email" />
+            </div>
+
+            <div class="space-y-1.5">
+              <UiLabel>Role</UiLabel>
+              <UiInput :model-value="isAdmin ? 'Administrator' : 'User'" disabled />
+              <p class="text-[11px] text-muted-foreground">
+                Only an administrator can change your role or account status.
+              </p>
+            </div>
+
+            <UiButton :disabled="savingProfile" @click="saveProfile">
+              <Save class="h-3.5 w-3.5" />
+              {{ savingProfile ? 'Saving...' : 'Save changes' }}
+            </UiButton>
+
+            <p v-if="profileSuccess" class="text-xs text-muted-foreground">
+              {{ profileSuccess }}
             </p>
-          </div>
-
-          <UiButton :disabled="savingProfile" @click="saveProfile">
-            <Save class="h-3.5 w-3.5" />
-            {{ savingProfile ? 'Saving...' : 'Save changes' }}
-          </UiButton>
-
-          <p v-if="profileSuccess" class="text-xs text-emerald-600">{{ profileSuccess }}</p>
-        </template>
+          </template>
+        </UiCardContent>
       </UiCard>
 
       <!-- Password -->
-      <UiCard class="p-5 space-y-4">
-        <div class="flex items-center gap-2">
-          <KeyRound class="h-4 w-4 text-muted-foreground" />
-          <h2 class="text-sm font-semibold">Change password</h2>
-        </div>
+      <UiCard>
+        <UiCardContent class="space-y-4">
+          <div class="flex items-center gap-2">
+            <KeyRound class="h-4 w-4 text-muted-foreground" />
+            <h2 class="text-sm font-semibold">Change password</h2>
+          </div>
 
-        <SharedErrorBanner :message="passwordError" />
+          <SharedErrorBanner :message="passwordError" />
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Current password</label>
-          <UiInput
-            v-model="passwordForm.current_password"
-            type="password"
-            autocomplete="current-password"
-          />
-        </div>
+          <div class="space-y-1.5">
+            <UiLabel>Current password</UiLabel>
+            <UiInput
+              v-model="passwordForm.current_password"
+              type="password"
+              autocomplete="current-password"
+            />
+          </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">New password</label>
-          <UiInput v-model="passwordForm.new_password" type="password" autocomplete="new-password" />
-          <p class="text-[11px] text-muted-foreground">
-            Minimum {{ minPasswordLength }} characters.
+          <div class="space-y-1.5">
+            <UiLabel>New password</UiLabel>
+            <UiInput
+              v-model="passwordForm.new_password"
+              type="password"
+              autocomplete="new-password"
+            />
+            <p class="text-[11px] text-muted-foreground">
+              Minimum {{ minPasswordLength }} characters.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <UiLabel>Confirm new password</UiLabel>
+            <UiInput
+              v-model="passwordForm.confirm_password"
+              type="password"
+              autocomplete="new-password"
+            />
+          </div>
+
+          <UiButton :disabled="savingPassword" @click="changePassword">
+            {{ savingPassword ? 'Updating...' : 'Change password' }}
+          </UiButton>
+
+          <p v-if="passwordSuccess" class="text-xs text-muted-foreground">
+            {{ passwordSuccess }}
           </p>
-        </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Confirm new password</label>
-          <UiInput v-model="passwordForm.confirm_password" type="password" autocomplete="new-password" />
-        </div>
-
-        <UiButton :disabled="savingPassword" @click="changePassword">
-          {{ savingPassword ? 'Updating...' : 'Change password' }}
-        </UiButton>
-
-        <p v-if="passwordSuccess" class="text-xs text-emerald-600">{{ passwordSuccess }}</p>
-
-        <p class="text-[11px] text-muted-foreground">
-          Changing your password signs out every other session and revokes all personal tokens.
-        </p>
+          <p class="text-[11px] text-muted-foreground">
+            Changing your password signs out every other session and revokes all personal tokens.
+          </p>
+        </UiCardContent>
       </UiCard>
     </div>
   </div>

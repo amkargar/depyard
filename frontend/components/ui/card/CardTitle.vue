@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import { cn } from '~/utils/cn'
+import { cn } from 'cn'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+const props = defineProps<{
+  class?: HTMLAttributes['class']
+}>()
 </script>
 
 <template>
-  <h3 data-slot="card-title" :class="cn('leading-none font-semibold', props.class)">
+  <div
+    data-slot="card-title"
+    :class="cn('text-base font-medium cn-font-heading', props.class)"
+  >
     <slot />
-  </h3>
+  </div>
 </template>

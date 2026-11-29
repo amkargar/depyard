@@ -14,7 +14,7 @@ import {
   Layers,
   RefreshCw,
   KeyRound,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import type {
   PlatformSettings,
   UpstreamHealth,
@@ -29,7 +29,9 @@ const saving = ref(false)
 const testing = ref(false)
 const errorMsg = ref('')
 const savedMsg = ref('')
-const testUrl = ref('https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json')
+const testUrl = ref(
+  'https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json',
+)
 const testResult = ref<UpstreamHealth | null>(null)
 const testError = ref('')
 
@@ -131,8 +133,14 @@ const applyOpen = ref(false)
 const applyMode = ref<'fill-missing' | 'overwrite'>('fill-missing')
 
 const applyModeOptions = computed(() => [
-  { value: 'fill-missing', label: 'Fill missing only — never overwrite registry values' },
-  { value: 'overwrite', label: 'Overwrite — replace selected fields with base values' },
+  {
+    value: 'fill-missing',
+    label: 'Fill missing only — never overwrite registry values',
+  },
+  {
+    value: 'overwrite',
+    label: 'Overwrite — replace selected fields with base values',
+  },
 ])
 const applyFields = ref<string[]>([])
 const applyScope = ref<string[]>([])
@@ -167,7 +175,10 @@ function hydrateFlutterBase(settings: PlatformSettings) {
   for (const key of Object.keys(flutterBase)) delete flutterBase[key]
   Object.assign(flutterBase, settings.default_flutter_storage_config || {})
   // Preserve the exact "unset" state: an empty map means "no base configured".
-  if (!flutterBase.download_storage && Array.isArray(settings.default_flutter_storage_config?.download_storage)) {
+  if (
+    !flutterBase.download_storage &&
+    Array.isArray(settings.default_flutter_storage_config?.download_storage)
+  ) {
     flutterBase.download_storage = settings.default_flutter_storage_config!.download_storage
   }
   flutterBaseMode.value = settings.flutter_base_config_mode === 'inherit' ? 'inherit' : 'defaults'
@@ -256,7 +267,12 @@ function formatApplyValue(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   if (Array.isArray(v)) {
     if (v.length && typeof v[0] === 'object') {
-      return v.map((c: any) => c.name).filter(Boolean).join(', ') || `${v.length} entries`
+      return (
+        v
+          .map((c: any) => c.name)
+          .filter(Boolean)
+          .join(', ') || `${v.length} entries`
+      )
     }
     return v.join(', ')
   }
@@ -327,7 +343,9 @@ onMounted(() => {
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Platform &amp; Upstream Settings</h1>
         <p class="text-sm text-muted-foreground">
-          Configure global routing compatibility, outbound upstream proxy &amp; TLS defaults, default ecosystem mirrors, and retention policies. Changes apply live without restarting the server.
+          Configure global routing compatibility, outbound upstream proxy &amp; TLS defaults,
+          default ecosystem mirrors, and retention policies. Changes apply live without restarting
+          the server.
         </p>
       </div>
     </div>
@@ -335,262 +353,318 @@ onMounted(() => {
     <SharedErrorBanner :message="errorMsg" />
     <div
       v-if="savedMsg"
-      class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+      class="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
     >
       {{ savedMsg }}
     </div>
 
-    <UiCard class="p-6 space-y-5">
-      <div class="flex items-center gap-2 border-b pb-3">
-        <KeyRound class="h-4 w-4 text-primary" />
-        <div>
-          <h2 class="text-sm font-semibold">Administrator password</h2>
-          <p class="text-xs text-muted-foreground">
-            Change the password for the signed-in administrator. This also works for the bootstrap
-            <code class="font-mono">admin</code> account created by the installer.
-          </p>
+    <UiCard>
+      <UiCardContent class="space-y-5">
+        <div class="flex items-center gap-2 border-b pb-3">
+          <KeyRound class="h-4 w-4 text-primary" />
+          <div>
+            <h2 class="text-sm font-semibold">Administrator password</h2>
+            <p class="text-xs text-muted-foreground">
+              Change the password for the signed-in administrator. This also works for the bootstrap
+              <code class="font-mono">admin</code> account created by the installer.
+            </p>
+          </div>
         </div>
-      </div>
-      <SharedErrorBanner :message="passwordError" />
-      <p v-if="passwordSuccess" class="text-sm text-emerald-700">{{ passwordSuccess }}</p>
-      <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="changeAdminPassword">
-        <div class="space-y-1.5 sm:col-span-2">
-          <label class="text-xs font-medium">Current password</label>
-          <UiInput v-model="passwordForm.current_password" type="password" autocomplete="current-password" required />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">New password (min {{ minPasswordLength }} characters)</label>
-          <UiInput v-model="passwordForm.new_password" type="password" autocomplete="new-password" required />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Confirm new password</label>
-          <UiInput v-model="passwordForm.confirm_password" type="password" autocomplete="new-password" required />
-        </div>
-        <div class="sm:col-span-2">
-          <UiButton type="submit" size="sm" :disabled="savingPassword">
-            {{ savingPassword ? 'Updating...' : 'Change administrator password' }}
-          </UiButton>
-        </div>
-      </form>
+        <SharedErrorBanner :message="passwordError" />
+        <p v-if="passwordSuccess" class="text-sm text-muted-foreground">
+          {{ passwordSuccess }}
+        </p>
+        <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="changeAdminPassword">
+          <div class="space-y-1.5 sm:col-span-2">
+            <UiLabel>Current password</UiLabel>
+            <UiInput
+              v-model="passwordForm.current_password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <div class="space-y-1.5">
+            <UiLabel>New password (min {{ minPasswordLength }} characters)</UiLabel>
+            <UiInput
+              v-model="passwordForm.new_password"
+              type="password"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <div class="space-y-1.5">
+            <UiLabel>Confirm new password</UiLabel>
+            <UiInput
+              v-model="passwordForm.confirm_password"
+              type="password"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <UiButton type="submit" size="sm" :disabled="savingPassword">
+              {{ savingPassword ? 'Updating...' : 'Change administrator password' }}
+            </UiButton>
+          </div>
+        </form>
+      </UiCardContent>
     </UiCard>
 
     <form class="space-y-6" @submit.prevent="handleSave">
       <!-- General & Routing Compatibility -->
-      <UiCard class="p-6 space-y-5">
-        <div class="flex items-center gap-2 border-b pb-3">
-          <Globe class="h-4 w-4 text-primary" />
-          <div>
-            <h2 class="text-sm font-semibold">General &amp; Routing Compatibility</h2>
-            <p class="text-xs text-muted-foreground">
-              Controls public branding, external URL rewriting for Pub &amp; Flutter manifests, and root-level compatibility endpoints.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Site Title</label>
-            <UiInput v-model="form.site_title" required />
+      <UiCard>
+        <UiCardContent class="space-y-5">
+          <div class="flex items-center gap-2 border-b pb-3">
+            <Globe class="h-4 w-4 text-primary" />
+            <div>
+              <h2 class="text-sm font-semibold">General &amp; Routing Compatibility</h2>
+              <p class="text-xs text-muted-foreground">
+                Controls public branding, external URL rewriting for Pub &amp; Flutter manifests,
+                and root-level compatibility endpoints.
+              </p>
+            </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Public Base URL (optional override)</label>
-            <UiInput v-model="form.public_base_url" placeholder="https://registry.example.com" />
-            <p class="text-[11px] text-muted-foreground">
-              Used for rewritten Pub <code class="font-mono">archive_url</code> and Flutter <code class="font-mono">base_url</code>. Leave empty to infer from Host/X-Forwarded-Proto.
-            </p>
-          </div>
-        </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <UiLabel>Site Title</UiLabel>
+              <UiInput v-model="form.site_title" required />
+            </div>
 
-        <div class="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 p-4">
-          <div>
-            <div class="text-sm font-medium">Enable Root-Level Compatibility Routes</div>
-            <p class="text-xs text-muted-foreground mt-0.5">
-              Routes single-registry root URLs directly to each ecosystem's default instance:
-              Pub (<code class="font-mono">/api/packages/*</code>, <code class="font-mono">/packages/*</code>) and
-              Flutter Storage (<code class="font-mono">/flutter_infra_release/*</code>, <code class="font-mono">/download.flutter.io/*</code>, <code class="font-mono">/dart-archive/*</code>).
-            </p>
+            <div class="space-y-1.5">
+              <UiLabel>Public Base URL (optional override)</UiLabel>
+              <UiInput v-model="form.public_base_url" placeholder="https://registry.example.com" />
+              <p class="text-[11px] text-muted-foreground">
+                Used for rewritten Pub
+                <code class="font-mono">archive_url</code> and Flutter
+                <code class="font-mono">base_url</code>. Leave empty to infer from
+                Host/X-Forwarded-Proto.
+              </p>
+            </div>
           </div>
-          <UiSwitch
-            v-model="form.enable_root_compat_route"
-            aria-label="Enable root-level compatibility routes"
-          />
-        </div>
+
+          <div class="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 p-4">
+            <div>
+              <div class="text-sm font-medium">Enable Root-Level Compatibility Routes</div>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Routes single-registry root URLs directly to each ecosystem's default instance: Pub
+                (<code class="font-mono">/api/packages/*</code>,
+                <code class="font-mono">/packages/*</code>) and Flutter Storage (<code
+                  class="font-mono"
+                  >/flutter_infra_release/*</code
+                >, <code class="font-mono">/download.flutter.io/*</code>,
+                <code class="font-mono">/dart-archive/*</code>).
+              </p>
+            </div>
+            <UiSwitch
+              v-model="form.enable_root_compat_route"
+              aria-label="Enable root-level compatibility routes"
+            />
+          </div>
+        </UiCardContent>
       </UiCard>
 
       <!-- Global Upstream Networking & Proxy -->
-      <UiCard class="p-6 space-y-5">
-        <div class="flex items-center gap-2 border-b pb-3">
-          <Network class="h-4 w-4 text-primary" />
-          <div>
-            <h2 class="text-sm font-semibold">Global Upstream Networking &amp; Proxy</h2>
-            <p class="text-xs text-muted-foreground">
-              Default outbound HTTP/SOCKS5 proxy, timeouts, User-Agent, and TLS verification applied to all proxy and hybrid registries unless overridden per registry.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1.5 sm:col-span-2">
-            <label class="text-xs font-medium">Outbound Upstream Proxy URL (optional)</label>
-            <UiInput
-              v-model="form.upstream_proxy_url"
-              placeholder="http://proxy.internal:8080 or socks5://127.0.0.1:1080"
-            />
-            <p class="text-[11px] text-muted-foreground">
-              Supports <code class="font-mono">http://</code>, <code class="font-mono">https://</code>, <code class="font-mono">socks5://</code>, and <code class="font-mono">socks5h://</code>. Leave empty to connect directly (or honor container environment proxy variables).
-            </p>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Default Upstream Timeout (seconds)</label>
-            <UiInput
-              v-model="form.upstream_timeout_seconds"
-              type="number"
-              min="1"
-              max="3600"
-              required
-            />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Outbound User-Agent</label>
-            <UiInput v-model="form.upstream_user_agent" placeholder="MirrorRegistry/1.0" />
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between gap-4 rounded-lg border border-amber-200/70 bg-amber-50/40 p-4">
-          <div class="flex items-start gap-2.5">
-            <ShieldAlert class="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+      <UiCard>
+        <UiCardContent class="space-y-5">
+          <div class="flex items-center gap-2 border-b pb-3">
+            <Network class="h-4 w-4 text-primary" />
             <div>
-              <div class="text-sm font-medium">Skip TLS Certificate Verification (Global Default)</div>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                Only enable if mirroring internal upstream servers with self-signed certificates. You can also enable this selectively on individual registries.
+              <h2 class="text-sm font-semibold">Global Upstream Networking &amp; Proxy</h2>
+              <p class="text-xs text-muted-foreground">
+                Default outbound HTTP/SOCKS5 proxy, timeouts, User-Agent, and TLS verification
+                applied to all proxy and hybrid registries unless overridden per registry.
               </p>
             </div>
           </div>
-          <UiSwitch
-            v-model="form.upstream_insecure_skip_verify"
-            aria-label="Skip TLS certificate verification globally"
-          />
-        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t">
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Default Pub Upstream URL</label>
-            <UiInput
-              v-model="form.default_pub_upstream_url"
-              type="url"
-              placeholder="https://pub.dev"
-            />
-            <p class="text-[11px] text-muted-foreground">
-              Pre-filled when creating new Pub mirrors (e.g. <code class="font-mono">https://pub.dev</code>).
-            </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5 sm:col-span-2">
+              <UiLabel>Outbound Upstream Proxy URL (optional)</UiLabel>
+              <UiInput
+                v-model="form.upstream_proxy_url"
+                placeholder="http://proxy.internal:8080 or socks5://127.0.0.1:1080"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Supports <code class="font-mono">http://</code>,
+                <code class="font-mono">https://</code>, <code class="font-mono">socks5://</code>,
+                and <code class="font-mono">socks5h://</code>. Leave empty to connect directly (or
+                honor container environment proxy variables).
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <UiLabel>Default Upstream Timeout (seconds)</UiLabel>
+              <UiInput
+                v-model="form.upstream_timeout_seconds"
+                type="number"
+                min="1"
+                max="3600"
+                required
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <UiLabel>Outbound User-Agent</UiLabel>
+              <UiInput v-model="form.upstream_user_agent" placeholder="MirrorRegistry/1.0" />
+            </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Default Flutter Storage Upstream URL</label>
-            <UiInput
-              v-model="form.default_flutter_storage_url"
-              type="url"
-              placeholder="https://storage.googleapis.com"
+          <div
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted p-4"
+          >
+            <div class="flex items-start gap-2.5">
+              <ShieldAlert class="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+              <div>
+                <div class="text-sm font-medium">
+                  Skip TLS Certificate Verification (Global Default)
+                </div>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  Only enable if mirroring internal upstream servers with self-signed certificates.
+                  You can also enable this selectively on individual registries.
+                </p>
+              </div>
+            </div>
+            <UiSwitch
+              v-model="form.upstream_insecure_skip_verify"
+              aria-label="Skip TLS certificate verification globally"
             />
-            <p class="text-[11px] text-muted-foreground">
-              Pre-filled when creating new Flutter Storage mirrors (e.g. <code class="font-mono">https://storage.googleapis.com</code> or a regional mirror).
-            </p>
           </div>
-        </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t">
+            <div class="space-y-1.5">
+              <UiLabel>Default Pub Upstream URL</UiLabel>
+              <UiInput
+                v-model="form.default_pub_upstream_url"
+                type="url"
+                placeholder="https://pub.dev"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Pre-filled when creating new Pub mirrors (e.g.
+                <code class="font-mono">https://pub.dev</code>).
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <UiLabel>Default Flutter Storage Upstream URL</UiLabel>
+              <UiInput
+                v-model="form.default_flutter_storage_url"
+                type="url"
+                placeholder="https://storage.googleapis.com"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Pre-filled when creating new Flutter Storage mirrors (e.g.
+                <code class="font-mono">https://storage.googleapis.com</code> or a regional mirror).
+              </p>
+            </div>
+          </div>
+        </UiCardContent>
       </UiCard>
 
       <!-- Base Flutter Storage settings -->
-      <UiCard class="p-6 space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
-          <div class="flex items-center gap-2">
-            <HardDriveDownload class="h-4 w-4 text-primary" />
-            <div>
-              <h2 class="text-sm font-semibold">Base Flutter Storage Settings</h2>
-              <p class="text-xs text-muted-foreground">
-                Platform-wide defaults for every Flutter Storage registry. Used to seed new registries, to push
-                into existing ones, and — in inheritance mode — for any field a registry leaves unset.
-              </p>
+      <UiCard>
+        <UiCardContent class="space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+            <div class="flex items-center gap-2">
+              <HardDriveDownload class="h-4 w-4 text-primary" />
+              <div>
+                <h2 class="text-sm font-semibold">Base Flutter Storage Settings</h2>
+                <p class="text-xs text-muted-foreground">
+                  Platform-wide defaults for every Flutter Storage registry. Used to seed new
+                  registries, to push into existing ones, and — in inheritance mode — for any field
+                  a registry leaves unset.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <UiButton
+                type="button"
+                variant="outline"
+                size="sm"
+                :disabled="applyBusy"
+                @click="openApplyDialog"
+              >
+                <ListChecks class="h-4 w-4" />
+                Apply to existing…
+              </UiButton>
+              <UiButton type="button" variant="ghost" size="sm" @click="resetFlutterBase">
+                <RotateCcw class="h-4 w-4" />
+                Reset
+              </UiButton>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <UiButton
-              type="button"
-              variant="outline"
-              size="sm"
-              :disabled="applyBusy"
-              @click="openApplyDialog"
-            >
-              <ListChecks class="h-4 w-4" />
-              Apply to existing…
-            </UiButton>
-            <UiButton type="button" variant="ghost" size="sm" @click="resetFlutterBase">
-              <RotateCcw class="h-4 w-4" />
-              Reset
-            </UiButton>
-          </div>
-        </div>
 
-        <div class="flex items-center justify-between gap-4 rounded-lg border border-sky-200/70 bg-sky-50/40 p-4">
-          <div class="flex items-start gap-2.5">
-            <Layers class="h-4 w-4 text-sky-600 mt-0.5 shrink-0" />
-            <div>
-              <div class="text-sm font-medium">Inherit base settings for unset fields</div>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                <template v-if="flutterBaseMode === 'inherit'">
-                  Registries that leave a field unset now follow the base <strong>live</strong> — changing a value
-                  here updates every inheriting registry within seconds, without touching stored configs.
-                </template>
-                <template v-else>
-                  Base settings only seed new registries and are applied explicitly. Existing registries keep
-                  their stored values until you push the base into them.
-                </template>
-              </p>
+          <div
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted p-4"
+          >
+            <div class="flex items-start gap-2.5">
+              <Layers class="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+              <div>
+                <div class="text-sm font-medium">Inherit base settings for unset fields</div>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="flutterBaseMode === 'inherit'">
+                    Registries that leave a field unset now follow the base
+                    <strong>live</strong> — changing a value here updates every inheriting registry
+                    within seconds, without touching stored configs.
+                  </template>
+                  <template v-else>
+                    Base settings only seed new registries and are applied explicitly. Existing
+                    registries keep their stored values until you push the base into them.
+                  </template>
+                </p>
+              </div>
             </div>
+            <UiSwitch
+              :model-value="flutterBaseMode === 'inherit'"
+              aria-label="Inherit base Flutter Storage settings for unset fields"
+              @update:model-value="(v: boolean) => (flutterBaseMode = v ? 'inherit' : 'defaults')"
+            />
           </div>
-          <UiSwitch
-            :model-value="flutterBaseMode === 'inherit'"
-            aria-label="Inherit base Flutter Storage settings for unset fields"
-            @update:model-value="(v: boolean) => (flutterBaseMode = v ? 'inherit' : 'defaults')"
+
+          <FlutterStorageSettings
+            :config="flutterBase"
+            :upstream-url="form.default_flutter_storage_url"
+            mode="base"
+            @update:config="(next: Record<string, any>) => Object.assign(flutterBase, next)"
           />
-        </div>
 
-        <FlutterStorageSettings
-          :config="flutterBase"
-          :upstream-url="form.default_flutter_storage_url"
-          mode="base"
-          @update:config="(next: Record<string, any>) => Object.assign(flutterBase, next)"
-        />
-
-        <p class="text-[11px] text-muted-foreground border-t pt-3">
-          Stored in <code class="font-mono">default_flutter_storage_config</code>. Validated with the same strict
-          parser the runtime uses, so unknown keys, bad URLs, and out-of-range values are rejected on save.
-          {{ baseFieldChoices.length }} field{{ baseFieldChoices.length === 1 ? '' : 's' }} configurable.
-        </p>
+          <p class="text-[11px] text-muted-foreground border-t pt-3">
+            Stored in
+            <code class="font-mono">default_flutter_storage_config</code>. Validated with the same
+            strict parser the runtime uses, so unknown keys, bad URLs, and out-of-range values are
+            rejected on save. {{ baseFieldChoices.length }} field{{
+              baseFieldChoices.length === 1 ? '' : 's'
+            }}
+            configurable.
+          </p>
+        </UiCardContent>
       </UiCard>
 
       <!-- Retention -->
-      <UiCard class="p-6 space-y-4">
-        <div class="flex items-center gap-2 border-b pb-3">
-          <Clock class="h-4 w-4 text-primary" />
-          <div>
-            <h2 class="text-sm font-semibold">Data Retention</h2>
-            <p class="text-xs text-muted-foreground">Control how long audit logs and usage statistics buckets are retained.</p>
+      <UiCard>
+        <UiCardContent class="space-y-4">
+          <div class="flex items-center gap-2 border-b pb-3">
+            <Clock class="h-4 w-4 text-primary" />
+            <div>
+              <h2 class="text-sm font-semibold">Data Retention</h2>
+              <p class="text-xs text-muted-foreground">
+                Control how long audit logs and usage statistics buckets are retained.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Audit Log Retention (days)</label>
-            <UiInput v-model="form.audit_retention_days" type="number" min="1" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <UiLabel>Audit Log Retention (days)</UiLabel>
+              <UiInput v-model="form.audit_retention_days" type="number" min="1" />
+            </div>
+            <div class="space-y-1.5">
+              <UiLabel>Statistics Retention (days)</UiLabel>
+              <UiInput v-model="form.stats_retention_days" type="number" min="1" />
+            </div>
           </div>
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Statistics Retention (days)</label>
-            <UiInput v-model="form.stats_retention_days" type="number" min="1" />
-          </div>
-        </div>
+        </UiCardContent>
       </UiCard>
 
       <div class="flex items-center gap-3">
@@ -616,11 +690,8 @@ onMounted(() => {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
-              <label class="text-xs font-medium">Apply mode</label>
-              <UiSelect
-                v-model="applyMode"
-                @update:model-value="runApply(true)"
-              >
+              <UiLabel>Apply mode</UiLabel>
+              <UiSelect v-model="applyMode" @update:model-value="runApply(true)">
                 <UiSelectTrigger aria-label="Apply mode">
                   <UiSelectValue />
                 </UiSelectTrigger>
@@ -630,106 +701,136 @@ onMounted(() => {
                   </UiSelectItem>
                 </UiSelectContent>
               </UiSelect>
-            <p class="text-[11px] text-muted-foreground">
-              {{
-                applyMode === 'fill-missing'
-                  ? 'Safe default: only keys the registry does not set are written. Storage categories are merged per category.'
-                  : 'Destructive: the selected fields are replaced. Review the diff below before confirming.'
-              }}
-            </p>
-          </div>
-          <div class="space-y-1.5">
-            <label class="text-xs font-medium">Limit to fields (optional)</label>
-            <div class="rounded-md border bg-background px-3 py-2 max-h-32 overflow-y-auto space-y-1">
-              <label
-                v-for="choice in baseFieldChoices"
-                :key="choice.key"
-                class="flex items-center gap-2 text-xs cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  class="h-3.5 w-3.5 rounded border-input"
-                  :checked="applyFields.includes(choice.key)"
-                  @change="toggleApplyField(choice.key)"
-                />
-                <span>{{ choice.label }}</span>
-              </label>
-              <p v-if="!baseFieldChoices.length" class="text-[11px] text-muted-foreground">
-                No base fields configured yet — save the base settings first.
+              <p class="text-[11px] text-muted-foreground">
+                {{
+                  applyMode === 'fill-missing'
+                    ? 'Safe default: only keys the registry does not set are written. Storage categories are merged per category.'
+                    : 'Destructive: the selected fields are replaced. Review the diff below before confirming.'
+                }}
               </p>
             </div>
-            <p class="text-[11px] text-muted-foreground">Nothing selected = every field present in the base.</p>
-          </div>
-        </div>
-
-        <div class="rounded-lg border">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2">
-            <div class="text-xs font-medium">
-              Impact preview —
-              {{ applyTotals.changed }} of {{ applyTotals.registries }} registr{{ applyTotals.registries === 1 ? 'y' : 'ies' }}
-              affected, {{ applyTotals.fields }} field{{ applyTotals.fields === 1 ? '' : 's' }} to write
+            <div class="space-y-1.5">
+              <UiLabel>Limit to fields (optional)</UiLabel>
+              <div
+                class="rounded-md border bg-background px-3 py-2 max-h-32 overflow-y-auto space-y-1"
+              >
+                <UiLabel
+                  v-for="choice in baseFieldChoices"
+                  :key="choice.key"
+                  class="flex items-center gap-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    class="w-3.5"
+                    :checked="applyFields.includes(choice.key)"
+                    @change="toggleApplyField(choice.key)"
+                  />
+                  <span>{{ choice.label }}</span>
+                </UiLabel>
+                <p v-if="!baseFieldChoices.length" class="text-[11px] text-muted-foreground">
+                  No base fields configured yet — save the base settings first.
+                </p>
+              </div>
+              <p class="text-[11px] text-muted-foreground">
+                Nothing selected = every field present in the base.
+              </p>
             </div>
-            <UiButton type="button" variant="ghost" size="sm" :disabled="applyBusy" @click="runApply(true)">
-              <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': applyBusy }" />
-              Refresh preview
-            </UiButton>
           </div>
 
-          <div class="max-h-72 overflow-y-auto divide-y">
-            <div v-if="applyBusy && !applyPreview" class="p-6 text-center text-xs text-muted-foreground">
-              Computing impact…
-            </div>
+          <div class="rounded-lg border">
             <div
-              v-else-if="!applyPreview?.registries?.length"
-              class="p-6 text-center text-xs text-muted-foreground"
+              class="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2"
             >
-              No Flutter Storage registries found.
-            </div>
-            <div v-for="reg in applyPreview?.registries || []" :key="reg.id" class="p-3 space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs font-medium">
-                  {{ reg.name }}
-                  <code class="ml-1 font-mono text-[11px] text-muted-foreground">/r/{{ reg.slug }}</code>
-                </div>
-                <UiBadge
-                  :variant="reg.error ? 'destructive' : changeCountFor(reg) ? 'default' : 'secondary'"
-                  class="text-[10px]"
-                >
-                  {{
-                    reg.error
-                      ? 'error'
-                      : changeCountFor(reg)
-                        ? `${changeCountFor(reg)} change${changeCountFor(reg) === 1 ? '' : 's'}`
-                        : 'in sync'
-                  }}
-                </UiBadge>
+              <div class="text-xs font-medium">
+                Impact preview —
+                {{ applyTotals.changed }} of {{ applyTotals.registries }} registr{{
+                  applyTotals.registries === 1 ? 'y' : 'ies'
+                }}
+                affected, {{ applyTotals.fields }} field{{ applyTotals.fields === 1 ? '' : 's' }}
+                to write
               </div>
-              <p v-if="reg.error" class="text-[11px] text-destructive">{{ reg.error }}</p>
-              <div v-if="changeCountFor(reg)" class="space-y-1">
-                <div
-                  v-for="change in reg.changes"
-                  :key="change.key"
-                  class="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-1 rounded-md bg-muted/30 px-2 py-1 text-[11px]"
-                >
-                  <span class="font-medium">{{ BASE_FIELD_LABELS[change.key] || change.key }}</span>
-                  <span class="font-mono break-all">
-                    <span class="text-muted-foreground">{{ formatApplyValue(change.from) }}</span>
-                    <span class="mx-1 text-muted-foreground">→</span>
-                    <span class="text-foreground">{{ formatApplyValue(change.to) }}</span>
-                  </span>
+              <UiButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                :disabled="applyBusy"
+                @click="runApply(true)"
+              >
+                <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': applyBusy }" />
+                Refresh preview
+              </UiButton>
+            </div>
+
+            <div class="max-h-72 overflow-y-auto divide-y">
+              <div
+                v-if="applyBusy && !applyPreview"
+                class="p-6 text-center text-xs text-muted-foreground"
+              >
+                Computing impact…
+              </div>
+              <div
+                v-else-if="!applyPreview?.registries?.length"
+                class="p-6 text-center text-xs text-muted-foreground"
+              >
+                No Flutter Storage registries found.
+              </div>
+              <div
+                v-for="reg in applyPreview?.registries || []"
+                :key="reg.id"
+                class="p-3 space-y-1.5"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-medium">
+                    {{ reg.name }}
+                    <code class="ml-1 font-mono text-[11px] text-muted-foreground"
+                      >/r/{{ reg.slug }}</code
+                    >
+                  </div>
+                  <UiBadge
+                    :variant="
+                      reg.error ? 'destructive' : changeCountFor(reg) ? 'default' : 'secondary'
+                    "
+                    class="text-[10px]"
+                  >
+                    {{
+                      reg.error
+                        ? 'error'
+                        : changeCountFor(reg)
+                          ? `${changeCountFor(reg)} change${changeCountFor(reg) === 1 ? '' : 's'}`
+                          : 'in sync'
+                    }}
+                  </UiBadge>
+                </div>
+                <p v-if="reg.error" class="text-[11px] text-destructive">
+                  {{ reg.error }}
+                </p>
+                <div v-if="changeCountFor(reg)" class="space-y-1">
+                  <div
+                    v-for="change in reg.changes"
+                    :key="change.key"
+                    class="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-1 rounded-md bg-muted/30 px-2 py-1 text-[11px]"
+                  >
+                    <span class="font-medium">{{
+                      BASE_FIELD_LABELS[change.key] || change.key
+                    }}</span>
+                    <span class="font-mono break-all">
+                      <span class="text-muted-foreground">{{ formatApplyValue(change.from) }}</span>
+                      <span class="mx-1 text-muted-foreground">→</span>
+                      <span class="text-foreground">{{ formatApplyValue(change.to) }}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div
-          v-if="applyMode === 'overwrite'"
-          class="rounded-lg border border-amber-200/70 bg-amber-50/40 px-3 py-2 text-[11px] text-amber-900"
-        >
-          Overwrite mode replaces stored registry values. Cached artifacts are never deleted.
+          <div
+            v-if="applyMode === 'overwrite'"
+            class="rounded-lg border border-border bg-muted px-3 py-2 text-[11px] text-foreground"
+          >
+            Overwrite mode replaces stored registry values. Cached artifacts are never deleted.
+          </div>
         </div>
-      </div>
 
         <UiDialogFooter>
           <UiButton type="button" variant="ghost" @click="applyOpen = false">Close</UiButton>
@@ -739,83 +840,102 @@ onMounted(() => {
             :disabled="applyBusy || applyTotals.changed === 0"
             @click="runApply(false)"
           >
-            {{ applyBusy ? 'Applying…' : `Apply to ${applyTotals.changed} registr${applyTotals.changed === 1 ? 'y' : 'ies'}` }}
+            {{
+              applyBusy
+                ? 'Applying…'
+                : `Apply to ${applyTotals.changed} registr${applyTotals.changed === 1 ? 'y' : 'ies'}`
+            }}
           </UiButton>
         </UiDialogFooter>
       </UiDialogContent>
     </UiDialog>
 
     <!-- Live Upstream Connectivity Tester -->
-    <UiCard class="p-6 space-y-4">
-      <div class="flex items-center gap-2 border-b pb-3">
-        <Activity class="h-4 w-4 text-primary" />
-        <div>
-          <h2 class="text-sm font-semibold">Live Upstream Connectivity Test</h2>
-          <p class="text-xs text-muted-foreground">
-            Verify outbound reachability using the proxy URL, timeout, and TLS settings entered above (even before saving).
-          </p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <UiInput
-          v-model="testUrl"
-          type="url"
-          class="flex-1 min-w-[260px]"
-          placeholder="https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
-        />
-        <UiButton type="button" variant="outline" :disabled="testing" @click="handleTestUpstream()">
-          <Activity class="h-4 w-4" />
-          {{ testing ? 'Testing...' : 'Test Connection' }}
-        </UiButton>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="text-muted-foreground">Quick presets:</span>
-        <button
-          type="button"
-          class="rounded border px-2 py-0.5 hover:bg-muted transition-colors"
-          @click="handleTestUpstream(form.default_pub_upstream_url || 'https://pub.dev')"
-        >
-          Pub Upstream
-        </button>
-        <button
-          type="button"
-          class="rounded border px-2 py-0.5 hover:bg-muted transition-colors"
-          @click="
-            handleTestUpstream(
-              `${(form.default_flutter_storage_url || 'https://storage.googleapis.com').replace(/\/$/, '')}/flutter_infra_release/releases/releases_linux.json`,
-            )
-          "
-        >
-          Flutter Releases Manifest
-        </button>
-      </div>
-
-      <SharedErrorBanner :message="testError" />
-
-      <div
-        v-if="testResult"
-        :class="[
-          'flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs',
-          testResult.available
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-            : 'border-red-200 bg-red-50 text-red-900',
-        ]"
-      >
-        <div class="flex items-center gap-2">
-          <CheckCircle2 v-if="testResult.available" class="h-4 w-4 text-emerald-600 shrink-0" />
-          <XCircle v-else class="h-4 w-4 text-red-600 shrink-0" />
+    <UiCard>
+      <UiCardContent class="space-y-4">
+        <div class="flex items-center gap-2 border-b pb-3">
+          <Activity class="h-4 w-4 text-primary" />
           <div>
-            <span class="font-semibold">
-              {{ testResult.available ? 'Reachable' : 'Connection Failed' }}
-            </span>
-            <span v-if="testResult.status_code"> · HTTP {{ testResult.status_code }}</span>
-            <span> · {{ testResult.latency_ms }} ms</span>
-            <div v-if="testResult.error" class="mt-0.5 opacity-90">{{ testResult.error }}</div>
+            <h2 class="text-sm font-semibold">Live Upstream Connectivity Test</h2>
+            <p class="text-xs text-muted-foreground">
+              Verify outbound reachability using the proxy URL, timeout, and TLS settings entered
+              above (even before saving).
+            </p>
           </div>
         </div>
-      </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <UiInput
+            v-model="testUrl"
+            type="url"
+            class="flex-1 min-w-[260px]"
+            placeholder="https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
+          />
+          <UiButton
+            type="button"
+            variant="outline"
+            :disabled="testing"
+            @click="handleTestUpstream()"
+          >
+            <Activity class="h-4 w-4" />
+            {{ testing ? 'Testing...' : 'Test Connection' }}
+          </UiButton>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-muted-foreground">Quick presets:</span>
+          <UiButton
+            variant="outline"
+            size="sm"
+            type="button"
+            @click="handleTestUpstream(form.default_pub_upstream_url || 'https://pub.dev')"
+          >
+            Pub Upstream
+          </UiButton>
+          <UiButton
+            variant="outline"
+            size="sm"
+            type="button"
+            @click="
+              handleTestUpstream(
+                `${(form.default_flutter_storage_url || 'https://storage.googleapis.com').replace(/\/$/, '')}/flutter_infra_release/releases/releases_linux.json`,
+              )
+            "
+          >
+            Flutter Releases Manifest
+          </UiButton>
+        </div>
+
+        <SharedErrorBanner :message="testError" />
+
+        <div
+          v-if="testResult"
+          :class="[
+            'flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs',
+            testResult.available
+              ? 'border-border bg-muted text-foreground'
+              : 'border-border bg-muted text-destructive',
+          ]"
+        >
+          <div class="flex items-center gap-2">
+            <CheckCircle2
+              v-if="testResult.available"
+              class="h-4 w-4 text-muted-foreground shrink-0"
+            />
+            <XCircle v-else class="h-4 w-4 text-destructive shrink-0" />
+            <div>
+              <span class="font-semibold">
+                {{ testResult.available ? 'Reachable' : 'Connection Failed' }}
+              </span>
+              <span v-if="testResult.status_code"> · HTTP {{ testResult.status_code }}</span>
+              <span> · {{ testResult.latency_ms }} ms</span>
+              <div v-if="testResult.error" class="mt-0.5 opacity-90">
+                {{ testResult.error }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </UiCardContent>
     </UiCard>
   </div>
 </template>

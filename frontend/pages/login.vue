@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock } from 'lucide-vue-next'
+import { Lock } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,44 +46,57 @@ async function handleSubmit() {
 
 <template>
   <div class="mx-auto max-w-md px-4 py-16">
-    <UiCard class="p-7 space-y-6">
-      <div class="text-center space-y-2">
-        <img src="/logo.png" alt="Depyard" width="64" height="64" class="mx-auto h-16 w-16 object-contain" />
-        <h1 class="text-xl font-bold tracking-tight">Sign in to Depyard</h1>
-        <p class="text-xs text-muted-foreground">
-          Access your personal dashboard, personal access tokens, and — for administrators — the
-          registry console.
-        </p>
-      </div>
-
-      <form class="space-y-4" @submit.prevent="handleSubmit">
-        <SharedErrorBanner :message="errorMsg" />
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Username</label>
-          <UiInput v-model="username" autocomplete="username" placeholder="your username" required />
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Password</label>
-          <UiInput
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
-            required
+    <UiCard>
+      <UiCardContent class="space-y-6">
+        <div class="text-center space-y-2">
+          <img
+            src="/logo.png"
+            alt="Depyard"
+            width="64"
+            height="64"
+            class="mx-auto h-16 w-16 object-contain"
           />
+          <h1 class="text-xl font-bold tracking-tight">Sign in to Depyard</h1>
+          <p class="text-xs text-muted-foreground">
+            Access your personal dashboard, personal access tokens, and — for administrators — the
+            registry console.
+          </p>
         </div>
 
-        <UiButton type="submit" class="w-full" :disabled="loading">
-          <Lock class="h-3.5 w-3.5" />
-          {{ loading ? 'Signing in...' : 'Sign In' }}
-        </UiButton>
-      </form>
+        <form class="space-y-4" @submit.prevent="handleSubmit">
+          <SharedErrorBanner :message="errorMsg" />
 
-      <p v-if="user" class="text-center text-[11px] text-muted-foreground">
-        Already signed in as {{ user.username }}.
-      </p>
+          <div class="space-y-1.5">
+            <UiLabel>Username</UiLabel>
+            <UiInput
+              v-model="username"
+              autocomplete="username"
+              placeholder="your username"
+              required
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <UiLabel>Password</UiLabel>
+            <UiInput
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+
+          <UiButton type="submit" class="w-full" :disabled="loading">
+            <Lock class="h-3.5 w-3.5" />
+            {{ loading ? 'Signing in...' : 'Sign In' }}
+          </UiButton>
+        </form>
+
+        <p v-if="user" class="text-center text-[11px] text-muted-foreground">
+          Already signed in as {{ user.username }}.
+        </p>
+      </UiCardContent>
     </UiCard>
   </div>
 </template>
