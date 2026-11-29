@@ -78,6 +78,9 @@ check 'explicit port override'
 
 # The generated Compose stack and .env also support a single TLS-only public listener.
 tls="$WORK/tls"
+mkdir -p "$tls/certs"
+printf 'certificate fixture\n' > "$tls/certs/cert.pem"
+printf 'key fixture\n' > "$tls/certs/key.pem"
 out="$(TLS_CERT_FILE=/run/depyard/tls/cert.pem TLS_KEY_FILE=/run/depyard/tls/key.pem \
   BIND_HOST=127.0.0.1 BIND_PORT=9443 run_installer "$tls" --version v1.4.0)"
 [[ "$out" == *'https://127.0.0.1:9443'* ]]
@@ -89,6 +92,43 @@ if TLS_KEY_FILE='' run_installer "$tls" --version v1.4.0 >/dev/null 2>&1; then
   echo 'partial TLS configuration accepted' >&2; exit 1
 fi
 check 'listener settings survive upgrades; incomplete TLS fails closed'
+
+# A certificate directory supplied by the caller is not relative to --install-dir.
+mkdir -p "$WORK/caller/certs"
+printf 'certificate fixture\n' > "$WORK/caller/certs/fullchain.pem"
+printf 'key fixture\n' > "$WORK/caller/certs/privkey.pem"
+relative_tls="$WORK/relative-tls"
+(cd "$WORK/caller"; TLS_CERT_DIR=./certs TLS_CERT_FILE=fullchain.pem TLS_KEY_FILE=privkey.pem \
+  run_installer "$relative_tls" --version v1.4.0 >/dev/null)
+caller_certs="$(cd "$WORK/caller/certs" && pwd -P)"
+grep -Fxq "TLS_CERT_DIR=$caller_certs" "$relative_tls/.env"
+grep -Fxq 'TLS_CERT_FILE=/run/depyard/tls/fullchain.pem' "$relative_tls/.env"
+grep -Fxq 'TLS_KEY_FILE=/run/depyard/tls/privkey.pem' "$relative_tls/.env"
+cp "$relative_tls/.env" "$WORK/relative-tls.env"
+run_installer "$relative_tls" --version v1.4.0 >/dev/null
+diff -q "$WORK/relative-tls.env" "$relative_tls/.env" >/dev/null
+check 'relative TLS directory resolves from caller and survives re-runs elsewhere'
+
+# Host file paths under the mounted directory are translated to container paths.
+host_tls="$WORK/host-tls"
+TLS_CERT_DIR="$caller_certs" TLS_CERT_FILE="$caller_certs/fullchain.pem" \
+  TLS_KEY_FILE="$caller_certs/privkey.pem" run_installer "$host_tls" --version v1.4.0 >/dev/null
+grep -Fxq 'TLS_CERT_FILE=/run/depyard/tls/fullchain.pem' "$host_tls/.env"
+grep -Fq 'TLS_CERT_DIR: ${TLS_CERT_DIR:-./certs}' "$host_tls/docker-compose.yml"
+check 'host certificate paths map to the container mount'
+
+if TLS_CERT_DIR="$caller_certs" TLS_CERT_FILE=missing.pem TLS_KEY_FILE=privkey.pem \
+   run_installer "$WORK/missing-tls" --version v1.4.0 >"$WORK/missing-tls.out" 2>&1; then
+  echo 'missing TLS certificate accepted' >&2; exit 1
+fi
+grep -Fq "missing or unreadable TLS file '$caller_certs/missing.pem'" "$WORK/missing-tls.out"
+[[ ! -f "$WORK/missing-tls/.env" ]]
+if TLS_CERT_DIR="$caller_certs" TLS_CERT_FILE=/another/cert.pem TLS_KEY_FILE=privkey.pem \
+   run_installer "$WORK/unmounted-tls" --version v1.4.0 >"$WORK/unmounted-tls.out" 2>&1; then
+  echo 'unmounted host TLS path accepted' >&2; exit 1
+fi
+grep -Fq 'outside TLS_CERT_DIR=' "$WORK/unmounted-tls.out"
+check 'missing and unmounted TLS files fail before changing installation files'
 
 # Offline install uses the archive beside the script and verifies its checksum.
 offline="$WORK/offline"
