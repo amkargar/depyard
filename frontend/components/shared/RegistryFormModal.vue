@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, Plus, Trash2, CheckCircle2, XCircle, Lock } from 'lucide-vue-next'
+import { Activity, Plus, Trash2, CheckCircle2, XCircle, Lock } from '@lucide/vue'
 import type {
   PlatformSettings,
   RegistryInstance,
@@ -43,7 +43,8 @@ const useBaseFlutter = ref(true)
 
 /** True when a base config exists and the admin wants to start from it. */
 const willSeedFromBase = computed(
-  () => isFlutterType.value && useBaseFlutter.value && Object.keys(baseFlutterConfig.value).length > 0,
+  () =>
+    isFlutterType.value && useBaseFlutter.value && Object.keys(baseFlutterConfig.value).length > 0,
 )
 
 const form = reactive({
@@ -54,7 +55,7 @@ const form = reactive({
   enabled: true,
   mode: 'hybrid' as RepositoryMode,
   upstream_url: 'https://pub.dev',
-  upstream_auth_type: '' as UpstreamAuthType,
+  upstream_auth_type: 'none' as UpstreamAuthType,
   upstream_auth_header: '',
   upstream_auth_username: '',
   upstream_auth_token: '',
@@ -77,9 +78,7 @@ const form = reactive({
   config: {} as Record<string, any>,
 })
 
-const selectedType = computed(
-  () => props.types.find((t) => t.type === form.type) ?? props.types[0],
-)
+const selectedType = computed(() => props.types.find((t) => t.type === form.type) ?? props.types[0])
 
 const supportedModes = computed<RepositoryMode[]>(
   () => selectedType.value?.supported_modes ?? ['proxy', 'hosted', 'hybrid'],
@@ -87,7 +86,7 @@ const supportedModes = computed<RepositoryMode[]>(
 
 const needsUpstream = computed(() => form.mode === 'proxy' || form.mode === 'hybrid')
 
-// --- Dropdown option lists (the custom UiSelect takes plain option arrays) ---
+// --- Dropdown option lists (standard shadcn-vue Select options) ---
 
 const typeOptions = computed(() =>
   props.types.map((t) => ({
@@ -110,7 +109,7 @@ const modeOptions = computed(() =>
 )
 
 const upstreamAuthOptions = computed(() => [
-  { value: '', label: 'None (Anonymous)' },
+  { value: 'none', label: 'None (Anonymous)' },
   { value: 'bearer', label: 'Bearer Token' },
   { value: 'basic', label: 'HTTP Basic Auth' },
   { value: 'header', label: 'Custom Auth Header' },
@@ -127,7 +126,8 @@ const evictionPolicyOptions = computed(() => [
 ])
 
 function defaultUpstreamForType(regType: string): string {
-  if (regType === 'flutter') return platformDefaults.value.flutter || 'https://storage.googleapis.com'
+  if (regType === 'flutter')
+    return platformDefaults.value.flutter || 'https://storage.googleapis.com'
   if (regType === 'pub') return platformDefaults.value.pub || 'https://pub.dev'
   return props.types.find((type) => type.type === regType)?.default_upstream_url ?? ''
 }
@@ -137,9 +137,7 @@ function applyTypeConfigDefaults(regType?: RegistryTypeInfo) {
   if (regType?.config_hints) {
     for (const h of regType.config_hints) {
       if (h.default_value !== undefined) {
-        form.config[h.key] = Array.isArray(h.default_value)
-          ? [...h.default_value]
-          : h.default_value
+        form.config[h.key] = Array.isArray(h.default_value) ? [...h.default_value] : h.default_value
       }
     }
   }
@@ -155,7 +153,9 @@ function applyTypeConfigDefaults(regType?: RegistryTypeInfo) {
       if (baseFlutterMode.value === 'inherit') {
         // In inherit mode the base already supplies these live; persisting them would make the
         // registry look "overridden" and freeze today's values. Keep only the catalogue.
-        form.config = { available_storage_categories: form.config.available_storage_categories }
+        form.config = {
+          available_storage_categories: form.config.available_storage_categories,
+        }
       }
     }
     const catalogue: string[] = Array.isArray(form.config.available_storage_categories)
@@ -233,7 +233,7 @@ watch(
       form.mode = props.editing.mode
       form.upstream_url = props.editing.upstream_url || ''
       const uc = props.editing.upstream_config
-      form.upstream_auth_type = (uc?.auth_type as UpstreamAuthType) || ''
+      form.upstream_auth_type = (uc?.auth_type as UpstreamAuthType) || 'none'
       form.upstream_auth_header = uc?.auth_header || ''
       form.upstream_auth_username = uc?.auth_username || ''
       form.upstream_auth_token = ''
@@ -241,10 +241,12 @@ watch(
       form.upstream_proxy_url = uc?.proxy_url || ''
       form.upstream_timeout_seconds = uc?.timeout_seconds || 0
       form.upstream_insecure_skip_verify = Boolean(uc?.insecure_skip_verify)
-      form.upstream_custom_headers = Object.entries(uc?.custom_headers || {}).map(([key, value]) => ({
-        key,
-        value,
-      }))
+      form.upstream_custom_headers = Object.entries(uc?.custom_headers || {}).map(
+        ([key, value]) => ({
+          key,
+          value,
+        }),
+      )
       form.visibility = props.editing.visibility
       form.allow_anonymous_read = props.editing.auth_policy?.allow_anonymous_read ?? true
       form.require_auth_publish = props.editing.auth_policy?.require_auth_publish ?? true
@@ -272,7 +274,7 @@ watch(
         ? 'hybrid'
         : defType?.supported_modes?.[0] || 'proxy'
       form.upstream_url = defaultUpstreamForType(form.type)
-      form.upstream_auth_type = ''
+      form.upstream_auth_type = 'none'
       form.upstream_auth_header = ''
       form.upstream_auth_username = ''
       form.upstream_auth_token = ''
@@ -504,12 +506,22 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <UiDialog :open="open" @update:open="(v) => { if (!v) emit('close') }">
-    <UiDialogContent class="sm:max-w-3xl">
+  <UiDialog
+    :open="open"
+    @update:open="
+      (v) => {
+        if (!v) emit('close')
+      }
+    "
+  >
+    <UiDialogScrollContent class="sm:max-w-3xl">
       <UiDialogHeader>
-        <UiDialogTitle>{{ editing ? `Configure ${editing.name}` : 'Create Registry Instance' }}</UiDialogTitle>
+        <UiDialogTitle>{{
+          editing ? `Configure ${editing.name}` : 'Create Registry Instance'
+        }}</UiDialogTitle>
         <UiDialogDescription>
-          Changes apply live to protocol routing, upstream connections, and caching without restarting the server.
+          Changes apply live to protocol routing, upstream connections, and caching without
+          restarting the server.
         </UiDialogDescription>
       </UiDialogHeader>
 
@@ -518,7 +530,7 @@ async function handleSubmit() {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-foreground">Registry Type</label>
+            <UiLabel>Registry Type</UiLabel>
             <UiSelect v-model="form.type" :disabled="Boolean(editing)">
               <UiSelectTrigger aria-label="Registry type">
                 <UiSelectValue />
@@ -535,7 +547,7 @@ async function handleSubmit() {
           </div>
 
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-foreground">Repository Mode</label>
+            <UiLabel>Repository Mode</UiLabel>
             <UiSelect v-model="form.mode">
               <UiSelectTrigger aria-label="Repository mode">
                 <UiSelectValue />
@@ -549,368 +561,413 @@ async function handleSubmit() {
           </div>
         </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Display Name</label>
-          <UiInput
-            v-model="form.name"
-            placeholder="e.g. Flutter Storage Mirror"
-            required
-            @blur="slugifyName"
-          />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Slug (URL path)</label>
-          <UiInput
-            v-model="form.slug"
-            placeholder="e.g. flutter-storage"
-            :disabled="Boolean(editing)"
-            required
-          />
-          <p class="text-[11px] text-muted-foreground font-mono">
-            Base URL: /r/{{ form.slug || 'your-slug' }}
-          </p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Description</label>
-          <UiInput v-model="form.description" placeholder="Short description of this registry" />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Custom Hostname (optional)</label>
-          <UiInput v-model="form.hostname" placeholder="e.g. flutter.mirror.internal" />
-        </div>
-      </div>
-
-      <!-- UPSTREAM CONFIGURATION -->
-      <div v-if="needsUpstream" class="space-y-4 rounded-lg border bg-muted/15 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Upstream Connection &amp; Authentication
-            </h3>
-            <p class="text-[11px] text-muted-foreground">
-              Configure the upstream mirror URL, optional authentication, corporate proxy override, TLS verification, and custom headers.
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <UiLabel>Display Name</UiLabel>
+            <UiInput
+              v-model="form.name"
+              placeholder="e.g. Flutter Storage Mirror"
+              required
+              @blur="slugifyName"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <UiLabel>Slug (URL path)</UiLabel>
+            <UiInput
+              v-model="form.slug"
+              placeholder="e.g. flutter-storage"
+              :disabled="Boolean(editing)"
+              required
+            />
+            <p class="text-[11px] text-muted-foreground font-mono">
+              Base URL: /r/{{ form.slug || 'your-slug' }}
             </p>
           </div>
-          <UiButton
-            type="button"
-            variant="outline"
-            size="sm"
-            :disabled="testing || !form.upstream_url.trim()"
-            @click="handleTestUpstream"
-          >
-            <Activity class="h-3.5 w-3.5" />
-            {{ testing ? 'Testing...' : 'Test Connection' }}
-          </UiButton>
         </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Upstream URL</label>
-          <UiInput
-            v-model="form.upstream_url"
-            type="url"
-            :placeholder="form.type === 'flutter' ? 'https://storage.googleapis.com' : 'https://pub.dev'"
-            required
-          />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <UiLabel>Description</UiLabel>
+            <UiInput v-model="form.description" placeholder="Short description of this registry" />
+          </div>
+          <div class="space-y-1.5">
+            <UiLabel>Custom Hostname (optional)</UiLabel>
+            <UiInput v-model="form.hostname" placeholder="e.g. flutter.mirror.internal" />
+          </div>
         </div>
 
-        <div
-          v-if="testResult || testError"
-          :class="[
-            'flex items-center gap-2 rounded-md border px-3 py-2 text-xs',
-            testResult?.available
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-red-200 bg-red-50 text-red-900',
-          ]"
-        >
-          <CheckCircle2 v-if="testResult?.available" class="h-4 w-4 text-emerald-600 shrink-0" />
-          <XCircle v-else class="h-4 w-4 text-red-600 shrink-0" />
-          <span v-if="testError">{{ testError }}</span>
-          <span v-else-if="testResult">
-            {{ testResult.available ? 'Reachable' : 'Unreachable' }}
-            <template v-if="testResult.status_code"> · HTTP {{ testResult.status_code }}</template>
-            · {{ testResult.latency_ms }} ms
-            <template v-if="testResult.error"> — {{ testResult.error }}</template>
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div class="space-y-1">
-            <label class="text-xs font-medium">Authentication Mode</label>
-            <UiSelect v-model="form.upstream_auth_type">
-              <UiSelectTrigger aria-label="Upstream authentication type">
-                <UiSelectValue />
-              </UiSelectTrigger>
-              <UiSelectContent>
-                <UiSelectItem v-for="opt in upstreamAuthOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </UiSelectItem>
-              </UiSelectContent>
-            </UiSelect>
+        <!-- UPSTREAM CONFIGURATION -->
+        <div v-if="needsUpstream" class="space-y-4 rounded-lg border bg-muted/15 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-foreground">
+                Upstream Connection &amp; Authentication
+              </h3>
+              <p class="text-[11px] text-muted-foreground">
+                Configure the upstream mirror URL, optional authentication, corporate proxy
+                override, TLS verification, and custom headers.
+              </p>
+            </div>
+            <UiButton
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="testing || !form.upstream_url.trim()"
+              @click="handleTestUpstream"
+            >
+              <Activity class="h-3.5 w-3.5" />
+              {{ testing ? 'Testing...' : 'Test Connection' }}
+            </UiButton>
           </div>
 
-          <div v-if="form.upstream_auth_type === 'basic'" class="space-y-1">
-            <label class="text-xs font-medium">Username</label>
-            <UiInput v-model="form.upstream_auth_username" placeholder="username" />
-          </div>
-
-          <div v-if="form.upstream_auth_type === 'header'" class="space-y-1">
-            <label class="text-xs font-medium">Header Name</label>
-            <UiInput v-model="form.upstream_auth_header" placeholder="e.g. X-API-Key" />
-          </div>
-
-          <div v-if="form.upstream_auth_type && form.upstream_auth_type !== 'none'" class="space-y-1 sm:col-span-2">
-            <label class="text-xs font-medium flex items-center gap-1.5">
-              {{ form.upstream_auth_type === 'basic' ? 'Password' : 'Token / Secret Value' }}
-              <span
-                v-if="form.upstream_has_auth_secret"
-                class="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800"
-              >
-                <Lock class="h-2.5 w-2.5" />
-                Stored
-              </span>
-            </label>
+          <div class="space-y-1.5">
+            <UiLabel>Upstream URL</UiLabel>
             <UiInput
-              v-model="form.upstream_auth_token"
-              type="password"
-              autocomplete="new-password"
+              v-model="form.upstream_url"
+              type="url"
               :placeholder="
-                form.upstream_has_auth_secret
-                  ? 'Leave blank to keep stored secret, or type a new value to rotate'
-                  : 'Enter upstream credential'
+                form.type === 'flutter' ? 'https://storage.googleapis.com' : 'https://pub.dev'
               "
-            />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="space-y-1 sm:col-span-2">
-            <label class="text-xs font-medium">Per-Registry Proxy Override (optional)</label>
-            <UiInput
-              v-model="form.upstream_proxy_url"
-              placeholder="Leave blank to inherit global proxy (http://... or socks5://...)"
+              required
             />
           </div>
 
-          <div class="space-y-1">
-            <label class="text-xs font-medium">Timeout Override (sec, 0=default)</label>
-            <UiInput v-model="form.upstream_timeout_seconds" type="number" min="0" max="3600" />
+          <div
+            v-if="testResult || testError"
+            :class="[
+              'flex items-center gap-2 rounded-md border px-3 py-2 text-xs',
+              testResult?.available
+                ? 'border-border bg-muted text-foreground'
+                : 'border-border bg-muted text-destructive',
+            ]"
+          >
+            <CheckCircle2
+              v-if="testResult?.available"
+              class="h-4 w-4 text-muted-foreground shrink-0"
+            />
+            <XCircle v-else class="h-4 w-4 text-destructive shrink-0" />
+            <span v-if="testError">{{ testError }}</span>
+            <span v-else-if="testResult">
+              {{ testResult.available ? 'Reachable' : 'Unreachable' }}
+              <template v-if="testResult.status_code">
+                · HTTP {{ testResult.status_code }}</template
+              >
+              · {{ testResult.latency_ms }} ms
+              <template v-if="testResult.error"> — {{ testResult.error }}</template>
+            </span>
           </div>
-        </div>
 
-        <div class="flex items-center justify-between rounded-md border bg-background px-3 py-2">
-          <div>
-            <div class="text-xs font-medium">Skip TLS Certificate Verification</div>
-            <div class="text-[11px] text-muted-foreground">
-              Allow self-signed TLS certificates on this upstream server
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="space-y-1">
+              <UiLabel>Authentication Mode</UiLabel>
+              <UiSelect v-model="form.upstream_auth_type">
+                <UiSelectTrigger aria-label="Upstream authentication type">
+                  <UiSelectValue />
+                </UiSelectTrigger>
+                <UiSelectContent>
+                  <UiSelectItem
+                    v-for="opt in upstreamAuthOptions"
+                    :key="opt.value"
+                    :value="opt.value"
+                  >
+                    {{ opt.label }}
+                  </UiSelectItem>
+                </UiSelectContent>
+              </UiSelect>
+            </div>
+
+            <div v-if="form.upstream_auth_type === 'basic'" class="space-y-1">
+              <UiLabel>Username</UiLabel>
+              <UiInput v-model="form.upstream_auth_username" placeholder="username" />
+            </div>
+
+            <div v-if="form.upstream_auth_type === 'header'" class="space-y-1">
+              <UiLabel>Header Name</UiLabel>
+              <UiInput v-model="form.upstream_auth_header" placeholder="e.g. X-API-Key" />
+            </div>
+
+            <div
+              v-if="form.upstream_auth_type && form.upstream_auth_type !== 'none'"
+              class="space-y-1 sm:col-span-2"
+            >
+              <UiLabel class="flex items-center gap-1.5">
+                {{ form.upstream_auth_type === 'basic' ? 'Password' : 'Token / Secret Value' }}
+                <UiBadge
+                  variant="secondary"
+                  v-if="form.upstream_has_auth_secret"
+                  class="inline-flex items-center gap-1 text-[10px]"
+                >
+                  <Lock class="h-2.5 w-2.5" />
+                  Stored
+                </UiBadge>
+              </UiLabel>
+              <UiInput
+                v-model="form.upstream_auth_token"
+                type="password"
+                autocomplete="new-password"
+                :placeholder="
+                  form.upstream_has_auth_secret
+                    ? 'Leave blank to keep stored secret, or type a new value to rotate'
+                    : 'Enter upstream credential'
+                "
+              />
             </div>
           </div>
-          <UiSwitch
-            v-model="form.upstream_insecure_skip_verify"
-            aria-label="Skip TLS certificate verification for this registry"
-          />
-        </div>
 
-        <!-- Custom Upstream Headers -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-medium">Custom Upstream Headers (optional)</label>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              @click="addHeaderRow"
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="space-y-1 sm:col-span-2">
+              <UiLabel>Per-Registry Proxy Override (optional)</UiLabel>
+              <UiInput
+                v-model="form.upstream_proxy_url"
+                placeholder="Leave blank to inherit global proxy (http://... or socks5://...)"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <UiLabel>Timeout Override (sec, 0=default)</UiLabel>
+              <UiInput v-model="form.upstream_timeout_seconds" type="number" min="0" max="3600" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between rounded-md border bg-background px-3 py-2">
+            <div>
+              <div class="text-xs font-medium">Skip TLS Certificate Verification</div>
+              <div class="text-[11px] text-muted-foreground">
+                Allow self-signed TLS certificates on this upstream server
+              </div>
+            </div>
+            <UiSwitch
+              v-model="form.upstream_insecure_skip_verify"
+              aria-label="Skip TLS certificate verification for this registry"
+            />
+          </div>
+
+          <!-- Custom Upstream Headers -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <UiLabel>Custom Upstream Headers (optional)</UiLabel>
+              <UiButton
+                variant="outline"
+                size="sm"
+                type="button"
+                class="inline-flex items-center gap-1"
+                @click="addHeaderRow"
+              >
+                <Plus class="h-3 w-3" />
+                Add Header
+              </UiButton>
+            </div>
+            <div
+              v-for="(pair, idx) in form.upstream_custom_headers"
+              :key="idx"
+              class="flex items-center gap-2"
             >
-              <Plus class="h-3 w-3" />
-              Add Header
-            </button>
-          </div>
-          <div v-for="(pair, idx) in form.upstream_custom_headers" :key="idx" class="flex items-center gap-2">
-            <UiInput v-model="pair.key" placeholder="Header-Name" class="flex-1" />
-            <UiInput v-model="pair.value" placeholder="Value" class="flex-1" />
-            <button
-              type="button"
-              class="inline-flex h-9 w-9 items-center justify-center rounded-md border text-muted-foreground hover:bg-red-50 hover:text-red-600"
-              @click="removeHeaderRow(idx)"
-            >
-              <Trash2 class="h-3.5 w-3.5" />
-            </button>
+              <UiInput v-model="pair.key" placeholder="Header-Name" class="flex-1" />
+              <UiInput v-model="pair.value" placeholder="Value" class="flex-1" />
+              <UiButton
+                variant="outline"
+                size="sm"
+                type="button"
+                class="inline-flex w-9 items-center justify-center"
+                @click="removeHeaderRow(idx)"
+              >
+                <Trash2 class="h-3.5 w-3.5" />
+              </UiButton>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Visibility & Quotas -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Visibility</label>
-          <UiSelect v-model="form.visibility">
-            <UiSelectTrigger aria-label="Registry visibility">
-              <UiSelectValue />
-            </UiSelectTrigger>
-            <UiSelectContent>
-              <UiSelectItem v-for="opt in visibilityOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </UiSelectItem>
-            </UiSelectContent>
-          </UiSelect>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground">Storage Quota (MB, 0 = unlimited)</label>
-          <UiInput v-model="form.quota_mb" type="number" min="0" />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border bg-muted/20 p-3.5">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-medium">Allow Anonymous Read</div>
-            <div class="text-[11px] text-muted-foreground">Public repositories only</div>
-          </div>
-          <UiSwitch
-            v-model="form.allow_anonymous_read"
-            :disabled="form.visibility === 'private'"
-            aria-label="Allow anonymous read"
-          />
-        </div>
-
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-medium">Default for {{ selectedType?.display_name || form.type }}</div>
-            <div class="text-[11px] text-muted-foreground">Serves root compatibility routes for this type</div>
-          </div>
-          <UiSwitch v-model="form.is_default" aria-label="Default compatibility instance" />
-        </div>
-      </div>
-
-      <!-- Cache Policy -->
-      <div v-if="needsUpstream" class="space-y-3 border-t pt-4">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cache Policy</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">Metadata TTL (sec)</label>
-            <UiInput v-model="form.metadata_ttl_seconds" type="number" min="0" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">Archive TTL (sec, 0=keep)</label>
-            <UiInput v-model="form.archive_ttl_seconds" type="number" min="0" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">Max Cache Size (MB, 0=unlimited)</label>
-            <UiInput v-model="form.cache_max_mb" type="number" min="0" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">Negative Cache TTL (sec)</label>
-            <UiInput v-model="form.negative_cache_ttl_seconds" type="number" min="0" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">Eviction Policy</label>
-            <UiSelect v-model="form.eviction_policy">
-              <UiSelectTrigger aria-label="Cache eviction policy">
+        <!-- Visibility & Quotas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="space-y-1.5">
+            <UiLabel>Visibility</UiLabel>
+            <UiSelect v-model="form.visibility">
+              <UiSelectTrigger aria-label="Registry visibility">
                 <UiSelectValue />
               </UiSelectTrigger>
               <UiSelectContent>
-                <UiSelectItem v-for="opt in evictionPolicyOptions" :key="opt.value" :value="opt.value">
+                <UiSelectItem v-for="opt in visibilityOptions" :key="opt.value" :value="opt.value">
                   {{ opt.label }}
                 </UiSelectItem>
               </UiSelectContent>
             </UiSelect>
           </div>
-        </div>
-      </div>
 
-      <!-- Flutter Storage (FLUTTER_STORAGE_BASE_URL) category settings -->
-      <div v-if="isFlutterType" class="space-y-3 border-t pt-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            FLUTTER_STORAGE_BASE_URL Settings
-          </h3>
-          <div
-            v-if="baseFlutterMode === 'inherit' && Object.keys(baseFlutterConfig).length > 0"
-            class="flex items-center gap-2"
-          >
-            <UiBadge variant="secondary" class="text-[10px]">inherits base settings</UiBadge>
+          <div class="space-y-1.5">
+            <UiLabel>Storage Quota (MB, 0 = unlimited)</UiLabel>
+            <UiInput v-model="form.quota_mb" type="number" min="0" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border bg-muted/20 p-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-medium">Allow Anonymous Read</div>
+              <div class="text-[11px] text-muted-foreground">Public repositories only</div>
+            </div>
             <UiSwitch
-              :model-value="useBaseFlutter"
-              aria-label="Seed this registry from the base Flutter Storage settings"
-              @update:model-value="
-                (v: boolean) => {
-                  useBaseFlutter = v
-                  applyTypeConfigDefaults(types.find((t) => t.type === form.type))
-                }
-              "
+              v-model="form.allow_anonymous_read"
+              :disabled="form.visibility === 'private'"
+              aria-label="Allow anonymous read"
             />
           </div>
-        </div>
-        <p v-if="willSeedFromBase" class="text-[11px] text-muted-foreground">
-          Pre-filled from the platform base settings.
-          <template v-if="baseFlutterMode === 'inherit'">
-            Unset fields keep following the base live — only set a field here to override it.
-          </template>
-        </p>
-        <SharedFlutterStorageSettings
-          :config="form.config"
-          :upstream-url="form.upstream_url"
-          :base-keys="baseFlutterMode === 'inherit' ? Object.keys(baseFlutterConfig) : []"
-          :base-config="baseFlutterConfig"
-          compact
-          @update:config="handleFlutterConfigUpdate"
-        />
-      </div>
 
-      <!-- Ecosystem-specific validated settings rendered from TypeInfo hints -->
-      <div v-if="genericConfigHints.length" class="space-y-3 border-t pt-4">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {{ selectedType?.display_name }} Settings
-        </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div v-for="hint in genericConfigHints" :key="hint.key" class="space-y-1">
-            <div v-if="hint.type === 'boolean'" class="flex items-center justify-between rounded-md border px-3 py-2">
-              <div>
-                <div class="text-xs font-medium">{{ hint.label }}</div>
-                <div v-if="hint.description" class="text-[11px] text-muted-foreground">{{ hint.description }}</div>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-medium">
+                Default for {{ selectedType?.display_name || form.type }}
               </div>
-              <UiSwitch
-                :model-value="Boolean(form.config[hint.key])"
-                :aria-label="hint.label"
-                @update:model-value="(v) => (form.config[hint.key] = v)"
-              />
+              <div class="text-[11px] text-muted-foreground">
+                Serves root compatibility routes for this type
+              </div>
             </div>
-
-            <template v-else-if="hint.type === 'string_list'">
-              <label class="text-xs font-medium">{{ hint.label }}</label>
-              <UiInput
-                :model-value="getListConfigString(hint.key)"
-                placeholder="Comma-separated values"
-                @update:model-value="(v) => setListConfigString(hint.key, String(v))"
-              />
-              <p v-if="hint.description" class="text-[11px] text-muted-foreground">{{ hint.description }}</p>
-            </template>
-
-            <template v-else-if="hint.type === 'number'">
-              <label class="text-xs font-medium">{{ hint.label }}</label>
-              <UiInput
-                :model-value="form.config[hint.key] ?? ''"
-                type="number"
-                @update:model-value="(v) => (form.config[hint.key] = v === '' ? '' : Number(v))"
-              />
-              <p v-if="hint.description" class="text-[11px] text-muted-foreground">{{ hint.description }}</p>
-            </template>
-
-            <template v-else>
-              <label class="text-xs font-medium">{{ hint.label }}</label>
-              <UiInput
-                :model-value="form.config[hint.key] ?? ''"
-                @update:model-value="(v) => (form.config[hint.key] = String(v))"
-              />
-              <p v-if="hint.description" class="text-[11px] text-muted-foreground">{{ hint.description }}</p>
-            </template>
+            <UiSwitch v-model="form.is_default" aria-label="Default compatibility instance" />
           </div>
         </div>
-      </div>
-    </form>
+
+        <!-- Cache Policy -->
+        <div v-if="needsUpstream" class="space-y-3 border-t pt-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Cache Policy
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="space-y-1">
+              <UiLabel>Metadata TTL (sec)</UiLabel>
+              <UiInput v-model="form.metadata_ttl_seconds" type="number" min="0" />
+            </div>
+            <div class="space-y-1">
+              <UiLabel>Archive TTL (sec, 0=keep)</UiLabel>
+              <UiInput v-model="form.archive_ttl_seconds" type="number" min="0" />
+            </div>
+            <div class="space-y-1">
+              <UiLabel>Max Cache Size (MB, 0=unlimited)</UiLabel>
+              <UiInput v-model="form.cache_max_mb" type="number" min="0" />
+            </div>
+            <div class="space-y-1">
+              <UiLabel>Negative Cache TTL (sec)</UiLabel>
+              <UiInput v-model="form.negative_cache_ttl_seconds" type="number" min="0" />
+            </div>
+            <div class="space-y-1">
+              <UiLabel>Eviction Policy</UiLabel>
+              <UiSelect v-model="form.eviction_policy">
+                <UiSelectTrigger aria-label="Cache eviction policy">
+                  <UiSelectValue />
+                </UiSelectTrigger>
+                <UiSelectContent>
+                  <UiSelectItem
+                    v-for="opt in evictionPolicyOptions"
+                    :key="opt.value"
+                    :value="opt.value"
+                  >
+                    {{ opt.label }}
+                  </UiSelectItem>
+                </UiSelectContent>
+              </UiSelect>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flutter Storage (FLUTTER_STORAGE_BASE_URL) category settings -->
+        <div v-if="isFlutterType" class="space-y-3 border-t pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              FLUTTER_STORAGE_BASE_URL Settings
+            </h3>
+            <div
+              v-if="baseFlutterMode === 'inherit' && Object.keys(baseFlutterConfig).length > 0"
+              class="flex items-center gap-2"
+            >
+              <UiBadge variant="secondary" class="text-[10px]">inherits base settings</UiBadge>
+              <UiSwitch
+                :model-value="useBaseFlutter"
+                aria-label="Seed this registry from the base Flutter Storage settings"
+                @update:model-value="
+                  (v: boolean) => {
+                    useBaseFlutter = v
+                    applyTypeConfigDefaults(types.find((t) => t.type === form.type))
+                  }
+                "
+              />
+            </div>
+          </div>
+          <p v-if="willSeedFromBase" class="text-[11px] text-muted-foreground">
+            Pre-filled from the platform base settings.
+            <template v-if="baseFlutterMode === 'inherit'">
+              Unset fields keep following the base live — only set a field here to override it.
+            </template>
+          </p>
+          <SharedFlutterStorageSettings
+            :config="form.config"
+            :upstream-url="form.upstream_url"
+            :base-keys="baseFlutterMode === 'inherit' ? Object.keys(baseFlutterConfig) : []"
+            :base-config="baseFlutterConfig"
+            compact
+            @update:config="handleFlutterConfigUpdate"
+          />
+        </div>
+
+        <!-- Ecosystem-specific validated settings rendered from TypeInfo hints -->
+        <div v-if="genericConfigHints.length" class="space-y-3 border-t pt-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {{ selectedType?.display_name }} Settings
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div v-for="hint in genericConfigHints" :key="hint.key" class="space-y-1">
+              <div
+                v-if="hint.type === 'boolean'"
+                class="flex items-center justify-between rounded-md border px-3 py-2"
+              >
+                <div>
+                  <div class="text-xs font-medium">{{ hint.label }}</div>
+                  <div v-if="hint.description" class="text-[11px] text-muted-foreground">
+                    {{ hint.description }}
+                  </div>
+                </div>
+                <UiSwitch
+                  :model-value="Boolean(form.config[hint.key])"
+                  :aria-label="hint.label"
+                  @update:model-value="(v) => (form.config[hint.key] = v)"
+                />
+              </div>
+
+              <template v-else-if="hint.type === 'string_list'">
+                <UiLabel>{{ hint.label }}</UiLabel>
+                <UiInput
+                  :model-value="getListConfigString(hint.key)"
+                  placeholder="Comma-separated values"
+                  @update:model-value="(v) => setListConfigString(hint.key, String(v))"
+                />
+                <p v-if="hint.description" class="text-[11px] text-muted-foreground">
+                  {{ hint.description }}
+                </p>
+              </template>
+
+              <template v-else-if="hint.type === 'number'">
+                <UiLabel>{{ hint.label }}</UiLabel>
+                <UiInput
+                  :model-value="form.config[hint.key] ?? ''"
+                  type="number"
+                  @update:model-value="(v) => (form.config[hint.key] = v === '' ? '' : Number(v))"
+                />
+                <p v-if="hint.description" class="text-[11px] text-muted-foreground">
+                  {{ hint.description }}
+                </p>
+              </template>
+
+              <template v-else>
+                <UiLabel>{{ hint.label }}</UiLabel>
+                <UiInput
+                  :model-value="form.config[hint.key] ?? ''"
+                  @update:model-value="(v) => (form.config[hint.key] = String(v))"
+                />
+                <p v-if="hint.description" class="text-[11px] text-muted-foreground">
+                  {{ hint.description }}
+                </p>
+              </template>
+            </div>
+          </div>
+        </div>
+      </form>
 
       <UiDialogFooter>
         <UiButton variant="outline" @click="emit('close')">Cancel</UiButton>
@@ -918,6 +975,6 @@ async function handleSubmit() {
           {{ saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Registry' }}
         </UiButton>
       </UiDialogFooter>
-    </UiDialogContent>
+    </UiDialogScrollContent>
   </UiDialog>
 </template>

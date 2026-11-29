@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Trash2, RotateCcw, ServerCog, Globe2 } from 'lucide-vue-next'
+import { Plus, Trash2, RotateCcw, ServerCog, Globe2 } from '@lucide/vue'
 import type { FlutterDownloadStorageSetting } from '~/types/registry'
 
 /**
@@ -50,7 +50,8 @@ const CATEGORY_META: Record<string, { label: string; hint: string; sample: strin
   'download.flutter.io': {
     label: 'Gradle Maven (Engine JARs)',
     hint: 'Android engine embeddings fetched by the Flutter Gradle plugin from /download.flutter.io.',
-    sample: 'download.flutter.io/io/flutter/flutter_embedding_debug/1.0.0/flutter_embedding_debug-1.0.0.pom',
+    sample:
+      'download.flutter.io/io/flutter/flutter_embedding_debug/1.0.0/flutter_embedding_debug-1.0.0.pom',
   },
   'dart-archive': {
     label: 'Dart SDK Archive',
@@ -156,7 +157,9 @@ function setEntryPrefixes(index: number, raw: string) {
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean)
-  updateEntry(index, { allowed_prefixes: prefixes.length > 0 ? prefixes : undefined })
+  updateEntry(index, {
+    allowed_prefixes: prefixes.length > 0 ? prefixes : undefined,
+  })
 }
 
 function entryUpstream(entry: FlutterDownloadStorageSetting): string {
@@ -206,7 +209,14 @@ const rootCompatHint = computed(() => {
 })
 
 /** Keys present in config, used to badge which values the base supplies. */
-const configuredKeys = computed(() => new Set(Object.keys(props.config || {}).filter((k) => props.config[k] !== undefined && props.config[k] !== null && props.config[k] !== '')))
+const configuredKeys = computed(
+  () =>
+    new Set(
+      Object.keys(props.config || {}).filter(
+        (k) => props.config[k] !== undefined && props.config[k] !== null && props.config[k] !== '',
+      ),
+    ),
+)
 
 function inheritsFromBase(key: string): boolean {
   if (isBaseMode.value) return false
@@ -236,11 +246,13 @@ function baseValueHint(key: string): string {
           </h3>
           <p v-if="!compact" class="text-[11px] text-muted-foreground">
             <template v-if="isBaseMode">
-              Platform-wide defaults for every Flutter Storage registry: seeded into new registries, pushable
-              to existing ones, and (in inheritance mode) applied to any field a registry leaves unset.
+              Platform-wide defaults for every Flutter Storage registry: seeded into new registries,
+              pushable to existing ones, and (in inheritance mode) applied to any field a registry
+              leaves unset.
             </template>
             <template v-else>
-              Name this FLUTTER_STORAGE_BASE_URL registry and choose where release manifests are fetched from.
+              Name this FLUTTER_STORAGE_BASE_URL registry and choose where release manifests are
+              fetched from.
             </template>
           </p>
         </div>
@@ -248,12 +260,16 @@ function baseValueHint(key: string): string {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div class="space-y-1">
-          <label class="flex items-center gap-1.5 text-xs font-medium">
+          <UiLabel class="flex items-center gap-1.5">
             Flutter Storage Name
-            <UiBadge v-if="inheritsFromBase('storage_name')" variant="secondary" class="text-[10px]">
+            <UiBadge
+              v-if="inheritsFromBase('storage_name')"
+              variant="secondary"
+              class="text-[10px]"
+            >
               base: {{ baseValueHint('storage_name') }}
             </UiBadge>
-          </label>
+          </UiLabel>
           <UiInput v-model="storageName" placeholder="e.g. Flutter Storage (CN Mirror)" />
           <p v-if="!compact" class="text-[11px] text-muted-foreground">
             Shown in the Admin Console and the public Flutter Storage Explorer.
@@ -261,46 +277,60 @@ function baseValueHint(key: string): string {
         </div>
 
         <div class="space-y-1">
-          <label class="flex items-center gap-1.5 text-xs font-medium">
+          <UiLabel class="flex items-center gap-1.5">
             Release Manifest Base URL (optional)
-            <UiBadge v-if="inheritsFromBase('releases_base_url')" variant="secondary" class="text-[10px]">
+            <UiBadge
+              v-if="inheritsFromBase('releases_base_url')"
+              variant="secondary"
+              class="text-[10px]"
+            >
               base: {{ baseValueHint('releases_base_url') }}
             </UiBadge>
-          </label>
+          </UiLabel>
           <UiInput
             v-model="releasesBaseUrl"
             type="url"
             placeholder="https://storage.googleapis.com/flutter_infra_release/releases"
           />
           <p v-if="!compact" class="text-[11px] text-muted-foreground">
-            Where releases_*.json manifests are read from when building the per-version registry. Empty =
-            &lt;upstream&gt;/flutter_infra_release/releases.
+            Where releases_*.json manifests are read from when building the per-version registry.
+            Empty = &lt;upstream&gt;/flutter_infra_release/releases.
           </p>
         </div>
 
         <div class="space-y-1">
-          <label class="flex items-center gap-1.5 text-xs font-medium">
+          <UiLabel class="flex items-center gap-1.5">
             Version Registry TTL (seconds)
-            <UiBadge v-if="inheritsFromBase('registry_ttl_seconds')" variant="secondary" class="text-[10px]">
+            <UiBadge
+              v-if="inheritsFromBase('registry_ttl_seconds')"
+              variant="secondary"
+              class="text-[10px]"
+            >
               base: {{ baseValueHint('registry_ttl_seconds') }}
             </UiBadge>
-          </label>
+          </UiLabel>
           <UiInput v-model="registryTtl" type="number" min="0" max="86400" placeholder="900" />
         </div>
 
         <div class="space-y-1">
-          <label class="flex items-center gap-1.5 text-xs font-medium">
+          <UiLabel class="flex items-center gap-1.5">
             Default Manifest TTL (seconds)
-            <UiBadge v-if="inheritsFromBase('manifest_ttl_seconds')" variant="secondary" class="text-[10px]">
+            <UiBadge
+              v-if="inheritsFromBase('manifest_ttl_seconds')"
+              variant="secondary"
+              class="text-[10px]"
+            >
               base: {{ baseValueHint('manifest_ttl_seconds') }}
             </UiBadge>
-          </label>
+          </UiLabel>
           <UiInput v-model="manifestTtl" type="number" min="0" max="86400" placeholder="300" />
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
+        <div
+          class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2"
+        >
           <div>
             <div class="text-xs font-medium">Rewrite Manifest base_url</div>
             <div class="text-[11px] text-muted-foreground">
@@ -310,7 +340,9 @@ function baseValueHint(key: string): string {
           <UiSwitch v-model="rewriteManifests" aria-label="Rewrite manifest base_url" />
         </div>
 
-        <div class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
+        <div
+          class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2"
+        >
           <div>
             <div class="text-xs font-medium">Serve Stale on Upstream Error</div>
             <div class="text-[11px] text-muted-foreground">
@@ -323,11 +355,11 @@ function baseValueHint(key: string): string {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium">Upstream Download Timeout (seconds)</label>
+          <UiLabel>Upstream Download Timeout (seconds)</UiLabel>
           <UiInput v-model="upstreamTimeout" type="number" min="0" max="3600" placeholder="300" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium">Max Artifact Size (bytes)</label>
+          <UiLabel>Max Artifact Size (bytes)</UiLabel>
           <UiInput v-model="maxArtifactSize" type="number" min="0" placeholder="2147483648" />
         </div>
       </div>
@@ -339,9 +371,12 @@ function baseValueHint(key: string): string {
         <div class="flex items-center gap-2">
           <Globe2 class="h-4 w-4 text-primary" />
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider">Storage Category Settings</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wider">
+              Storage Category Settings
+            </h3>
             <p v-if="!compact" class="text-[11px] text-muted-foreground">
-              Each FLUTTER_STORAGE_BASE_URL category can point at its own upstream repository and cache policy.
+              Each FLUTTER_STORAGE_BASE_URL category can point at its own upstream repository and
+              cache policy.
               {{ rootCompatHint }}
             </p>
           </div>
@@ -358,41 +393,54 @@ function baseValueHint(key: string): string {
         </div>
       </div>
 
-      <div v-if="storage.length === 0" class="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+      <div
+        v-if="storage.length === 0"
+        class="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground"
+      >
         No storage categories configured. Saving will restore the built-in Flutter categories.
       </div>
 
-      <div v-for="(entry, index) in storage" :key="entry.name" class="rounded-md border bg-muted/10 p-3 space-y-3">
+      <div
+        v-for="(entry, index) in storage"
+        :key="entry.name"
+        class="rounded-md border bg-muted/10 p-3 space-y-3"
+      >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <UiBadge variant="info" class="font-mono text-[10px]">/{{ entry.name }}</UiBadge>
+            <UiBadge variant="secondary" class="font-mono text-[10px]">/{{ entry.name }}</UiBadge>
             <span class="text-xs font-medium">{{ metaFor(entry.name).label }}</span>
           </div>
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] text-muted-foreground">{{ entryEnabled(entry) ? 'Enabled' : 'Disabled' }}</span>
+              <span class="text-[11px] text-muted-foreground">{{
+                entryEnabled(entry) ? 'Enabled' : 'Disabled'
+              }}</span>
               <UiSwitch
                 :model-value="entryEnabled(entry)"
                 :aria-label="`Enable ${entry.name}`"
                 @update:model-value="(v) => updateEntry(index, { enabled: Boolean(v) })"
               />
             </div>
-            <button
+            <UiButton
+              variant="outline"
+              size="sm"
               type="button"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground hover:bg-red-50 hover:text-red-600"
+              class="inline-flex w-8 items-center justify-center"
               :aria-label="`Remove ${entry.name}`"
               @click="removeCategory(index)"
             >
               <Trash2 class="h-3.5 w-3.5" />
-            </button>
+            </UiButton>
           </div>
         </div>
 
-        <p v-if="!compact" class="text-[11px] text-muted-foreground">{{ metaFor(entry.name).hint }}</p>
+        <p v-if="!compact" class="text-[11px] text-muted-foreground">
+          {{ metaFor(entry.name).hint }}
+        </p>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div class="space-y-1">
-            <label class="text-xs font-medium">Upstream Repository URL</label>
+            <UiLabel>Upstream Repository URL</UiLabel>
             <UiInput
               :model-value="entryUpstream(entry)"
               type="url"
@@ -405,7 +453,7 @@ function baseValueHint(key: string): string {
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs font-medium">Allowed Prefixes</label>
+            <UiLabel>Allowed Prefixes</UiLabel>
             <UiInput
               :model-value="entryPrefixes(entry)"
               :placeholder="entry.name"
@@ -417,7 +465,7 @@ function baseValueHint(key: string): string {
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs font-medium">Category Manifest TTL (seconds, 0 = inherit)</label>
+            <UiLabel>Category Manifest TTL (seconds, 0 = inherit)</UiLabel>
             <UiInput
               :model-value="entry.manifest_ttl_seconds ?? ''"
               type="number"
@@ -433,7 +481,9 @@ function baseValueHint(key: string): string {
             />
           </div>
 
-          <div class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
+          <div
+            class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2"
+          >
             <div>
               <div class="text-xs font-medium">Rewrite base_url for this category</div>
               <div class="text-[11px] text-muted-foreground">Inherit global setting when off.</div>

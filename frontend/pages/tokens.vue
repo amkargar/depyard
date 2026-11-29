@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Copy, Check, Ban, Trash2, KeyRound } from 'lucide-vue-next'
+import { Plus, Copy, Check, Ban, Trash2, KeyRound } from '@lucide/vue'
 import type { AccessToken, PermissionScope, PublicRegistryView } from '~/types/registry'
 import { formatDate, formatRelative, copyText } from '~/utils/format'
 
@@ -133,8 +133,8 @@ onMounted(loadData)
       <div>
         <h1 class="text-2xl font-bold tracking-tight">My Tokens</h1>
         <p class="text-sm text-muted-foreground">
-          Create scoped API credentials for CI/CD and local tooling. A token can never exceed your own
-          permissions.
+          Create scoped API credentials for CI/CD and local tooling. A token can never exceed your
+          own permissions.
         </p>
       </div>
       <UiButton size="sm" @click="createOpen = true">
@@ -146,100 +146,111 @@ onMounted(loadData)
     <SharedErrorBanner :message="errorMsg" />
 
     <!-- One-time plaintext reveal banner -->
-    <div
-      v-if="createdPlaintext"
-      class="rounded-xl border border-emerald-200 bg-emerald-50 p-5 space-y-3"
-    >
+    <div v-if="createdPlaintext" class="rounded-xl border border-border bg-muted p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <div class="text-sm font-semibold text-emerald-900">
+        <div class="text-sm font-semibold text-foreground">
           Token created — copy it now! It will not be shown again.
         </div>
-        <button type="button" class="text-xs text-emerald-700 underline" @click="createdPlaintext = ''">
+        <UiButton
+          variant="outline"
+          size="sm"
+          type="button"
+          class="underline"
+          @click="createdPlaintext = ''"
+        >
           Dismiss
-        </button>
+        </UiButton>
       </div>
-      <div class="flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2.5 text-xs font-mono text-emerald-300">
+      <div
+        class="flex items-center gap-2 rounded-lg bg-muted px-3.5 py-2.5 text-xs font-mono text-muted-foreground"
+      >
         <span class="flex-1 break-all">{{ createdPlaintext }}</span>
-        <button type="button" class="shrink-0 rounded p-1 text-slate-300 hover:text-white" @click="copySecret">
-          <Check v-if="copiedSecret" class="h-4 w-4 text-emerald-400" />
+        <UiButton variant="outline" size="sm" type="button" class="shrink-0" @click="copySecret">
+          <Check v-if="copiedSecret" class="h-4 w-4 text-muted-foreground" />
           <Copy v-else class="h-4 w-4" />
-        </button>
+        </UiButton>
       </div>
     </div>
 
     <UiCard class="overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground">
-              <th class="px-5 py-3">Name &amp; Prefix</th>
-              <th class="px-4 py-3">Registry Scope</th>
-              <th class="px-4 py-3">Permissions</th>
-              <th class="px-4 py-3">Namespaces</th>
-              <th class="px-4 py-3">Status / Expiry</th>
-              <th class="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <tr v-if="loading">
-              <td colspan="6" class="px-5 py-8 text-center text-muted-foreground">Loading tokens...</td>
-            </tr>
-            <tr v-else-if="tokens.length === 0">
-              <td colspan="6" class="px-5 py-10 text-center text-muted-foreground">
-                You have not created any tokens yet.
-              </td>
-            </tr>
-            <tr v-for="tok in tokens" :key="tok.id" class="hover:bg-muted/20">
-              <td class="px-5 py-3.5">
-                <div class="font-medium text-foreground flex items-center gap-1.5">
-                  <KeyRound class="h-3.5 w-3.5 text-muted-foreground" />
-                  {{ tok.name }}
-                </div>
-                <div class="font-mono text-xs text-muted-foreground">{{ tok.prefix }}••••••••</div>
-              </td>
-              <td class="px-4 py-3.5 text-xs">
-                <span v-if="tok.registry_slug" class="font-mono rounded bg-muted px-2 py-0.5">
-                  {{ tok.registry_slug }}
-                </span>
-                <span v-else class="text-muted-foreground">All registries</span>
-              </td>
-              <td class="px-4 py-3.5">
-                <div class="flex flex-wrap gap-1">
-                  <UiBadge v-for="sc in tok.scopes" :key="sc" variant="secondary">{{ sc }}</UiBadge>
-                </div>
-              </td>
-              <td class="px-4 py-3.5 font-mono text-xs text-muted-foreground">
-                {{ tok.namespaces?.length ? tok.namespaces.join(', ') : '*' }}
-              </td>
-              <td class="px-4 py-3.5 text-xs">
-                <UiBadge :variant="tok.revoked ? 'destructive' : 'success'">
-                  {{ tok.revoked ? 'Revoked' : 'Active' }}
-                </UiBadge>
-                <div class="text-[11px] text-muted-foreground mt-1">
-                  {{ tok.expires_at ? `Expires ${formatDate(tok.expires_at)}` : 'No expiry' }}
-                  <span v-if="tok.last_used_at"> · Used {{ formatRelative(tok.last_used_at) }}</span>
-                </div>
-              </td>
-              <td class="px-4 py-3.5 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <UiButton
-                    v-if="!tok.revoked"
-                    variant="ghost"
-                    size="sm"
-                    title="Revoke"
-                    @click="handleRevoke(tok)"
-                  >
-                    <Ban class="h-3.5 w-3.5 text-amber-600" />
-                  </UiButton>
-                  <UiButton variant="ghost" size="sm" title="Delete" @click="handleDelete(tok)">
-                    <Trash2 class="h-3.5 w-3.5 text-red-600" />
-                  </UiButton>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <UiCardContent>
+        <div class="overflow-x-auto">
+          <UiTable>
+            <UiTableHeader>
+              <UiTableRow>
+                <UiTableHead>Name &amp; Prefix</UiTableHead>
+                <UiTableHead>Registry Scope</UiTableHead>
+                <UiTableHead>Permissions</UiTableHead>
+                <UiTableHead>Namespaces</UiTableHead>
+                <UiTableHead>Status / Expiry</UiTableHead>
+                <UiTableHead>Actions</UiTableHead>
+              </UiTableRow>
+            </UiTableHeader>
+            <UiTableBody>
+              <UiTableRow v-if="loading">
+                <UiTableCell colspan="6">Loading tokens...</UiTableCell>
+              </UiTableRow>
+              <UiTableRow v-else-if="tokens.length === 0">
+                <UiTableCell colspan="6"> You have not created any tokens yet. </UiTableCell>
+              </UiTableRow>
+              <UiTableRow v-for="tok in tokens" :key="tok.id">
+                <UiTableCell>
+                  <div class="font-medium text-foreground flex items-center gap-1.5">
+                    <KeyRound class="h-3.5 w-3.5 text-muted-foreground" />
+                    {{ tok.name }}
+                  </div>
+                  <div class="font-mono text-xs text-muted-foreground">
+                    {{ tok.prefix }}••••••••
+                  </div>
+                </UiTableCell>
+                <UiTableCell>
+                  <UiBadge variant="secondary" v-if="tok.registry_slug" class="font-mono">
+                    {{ tok.registry_slug }}
+                  </UiBadge>
+                  <span v-else class="text-muted-foreground">All registries</span>
+                </UiTableCell>
+                <UiTableCell>
+                  <div class="flex flex-wrap gap-1">
+                    <UiBadge v-for="sc in tok.scopes" :key="sc" variant="secondary">{{
+                      sc
+                    }}</UiBadge>
+                  </div>
+                </UiTableCell>
+                <UiTableCell>
+                  {{ tok.namespaces?.length ? tok.namespaces.join(', ') : '*' }}
+                </UiTableCell>
+                <UiTableCell>
+                  <UiBadge :variant="tok.revoked ? 'destructive' : 'secondary'">
+                    {{ tok.revoked ? 'Revoked' : 'Active' }}
+                  </UiBadge>
+                  <div class="text-[11px] text-muted-foreground mt-1">
+                    {{ tok.expires_at ? `Expires ${formatDate(tok.expires_at)}` : 'No expiry' }}
+                    <span v-if="tok.last_used_at">
+                      · Used {{ formatRelative(tok.last_used_at) }}</span
+                    >
+                  </div>
+                </UiTableCell>
+                <UiTableCell>
+                  <div class="inline-flex items-center gap-1">
+                    <UiButton
+                      v-if="!tok.revoked"
+                      variant="ghost"
+                      size="sm"
+                      title="Revoke"
+                      @click="handleRevoke(tok)"
+                    >
+                      <Ban class="h-3.5 w-3.5 text-muted-foreground" />
+                    </UiButton>
+                    <UiButton variant="ghost" size="sm" title="Delete" @click="handleDelete(tok)">
+                      <Trash2 class="h-3.5 w-3.5 text-destructive" />
+                    </UiButton>
+                  </div>
+                </UiTableCell>
+              </UiTableRow>
+            </UiTableBody>
+          </UiTable>
+        </div>
+      </UiCardContent>
     </UiCard>
 
     <UiDialog :open="createOpen" @update:open="(v) => (createOpen = v)">
@@ -253,54 +264,54 @@ onMounted(loadData)
 
         <form id="my-token-form" class="space-y-4" @submit.prevent="handleCreate">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Token Name</label>
+            <UiLabel>Token Name</UiLabel>
             <UiInput v-model="form.name" placeholder="e.g. my-ci" required />
           </div>
 
           <div class="space-y-1.5">
-            <label class="text-xs font-medium">Registry Scope</label>
+            <UiLabel>Registry Scope</UiLabel>
             <UiSelect v-model="registryScopeModel">
               <UiSelectTrigger aria-label="Registry scope">
                 <UiSelectValue placeholder="All Registries" />
               </UiSelectTrigger>
               <UiSelectContent>
-                <UiSelectItem v-for="opt in registryScopeOptions" :key="opt.value" :value="opt.value">
+                <UiSelectItem
+                  v-for="opt in registryScopeOptions"
+                  :key="opt.value"
+                  :value="opt.value"
+                >
                   {{ opt.label }}
                 </UiSelectItem>
               </UiSelectContent>
             </UiSelect>
           </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Permission Scopes</label>
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="sc in availableScopes"
-              :key="sc"
-              type="button"
-              :class="[
-                'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
-                form.scopes.includes(sc)
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-input text-muted-foreground hover:bg-muted',
-              ]"
-              @click="toggleScope(sc)"
-            >
-              {{ sc }}
-            </button>
+          <div class="space-y-1.5">
+            <UiLabel>Permission Scopes</UiLabel>
+            <div class="flex flex-wrap gap-2">
+              <UiButton
+                size="sm"
+                v-for="sc in availableScopes"
+                :key="sc"
+                type="button"
+                :variant="form.scopes.includes(sc) ? 'default' : 'outline'"
+                @click="toggleScope(sc)"
+              >
+                {{ sc }}
+              </UiButton>
+            </div>
           </div>
-        </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Namespace Restriction (comma separated, empty = all)</label>
-          <UiInput v-model="form.namespacesRaw" placeholder="e.g. my_package, my_org.*" />
-        </div>
+          <div class="space-y-1.5">
+            <UiLabel>Namespace Restriction (comma separated, empty = all)</UiLabel>
+            <UiInput v-model="form.namespacesRaw" placeholder="e.g. my_package, my_org.*" />
+          </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium">Expiry (days, 0 = never)</label>
-          <UiInput v-model.number="form.expires_days" type="number" min="0" />
-        </div>
-      </form>
+          <div class="space-y-1.5">
+            <UiLabel>Expiry (days, 0 = never)</UiLabel>
+            <UiInput v-model.number="form.expires_days" type="number" min="0" />
+          </div>
+        </form>
         <UiDialogFooter>
           <UiButton variant="outline" @click="createOpen = false">Cancel</UiButton>
           <UiButton type="submit" form="my-token-form" :disabled="saving">

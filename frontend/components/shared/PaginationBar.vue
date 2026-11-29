@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
 const props = defineProps<{
   page: number
@@ -17,15 +17,13 @@ const endItem = computed(() => Math.min(props.total, props.page * props.limit))
 </script>
 
 <template>
-  <div v-if="total > 0" class="flex items-center justify-between pt-3 text-xs text-muted-foreground">
+  <div
+    v-if="total > 0"
+    class="flex items-center justify-between pt-3 text-xs text-muted-foreground"
+  >
     <span>Showing {{ startItem }}–{{ endItem }} of {{ total }}</span>
     <div class="flex items-center gap-1.5">
-      <UiButton
-        variant="outline"
-        size="sm"
-        :disabled="page <= 1"
-        @click="emit('change', page - 1)"
-      >
+      <UiButton variant="outline" size="sm" :disabled="page <= 1" @click="emit('change', page - 1)">
         <ChevronLeft class="h-3.5 w-3.5" />
         Prev
       </UiButton>

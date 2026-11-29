@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { SelectLabelProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
+import { cn } from 'cn'
 import { SelectLabel } from 'reka-ui'
-import { cn } from '~/utils/cn'
 
 const props = defineProps<SelectLabelProps & { class?: HTMLAttributes['class'] }>()
 </script>
@@ -10,7 +10,7 @@ const props = defineProps<SelectLabelProps & { class?: HTMLAttributes['class'] }
 <template>
   <SelectLabel
     data-slot="select-label"
-    :class="cn('px-2 py-1.5 text-xs font-medium text-muted-foreground', props.class)"
+    :class="cn('text-muted-foreground px-3 py-2.5 text-xs', props.class)"
   >
     <slot />
   </SelectLabel>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, Copy, Check, Download, Package, Layers, Clock, ArrowRight } from 'lucide-vue-next'
+import { Search, Copy, Check, Download, Package, Layers, Clock, ArrowRight } from '@lucide/vue'
 import type { PublicRegistryView } from '~/types/registry'
 import { formatRelative, copyText, encodePathSegments } from '~/utils/format'
 
@@ -85,63 +85,67 @@ async function copyHostedUrl() {
 }
 
 onMounted(loadPackages)
-watch(() => props.registry.slug, () => {
-  page.value = 1
-  loadPackages()
-})
+watch(
+  () => props.registry.slug,
+  () => {
+    page.value = 1
+    loadPackages()
+  },
+)
 </script>
 
 <template>
   <div>
     <!-- pub.dev-inspired hero banner -->
-    <section class="bg-[#122030] text-white border-b border-slate-800">
+    <section class="bg-muted text-foreground border-b border-border">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-12">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-sky-300 mb-3">
-          <span class="inline-flex items-center gap-1 rounded-full bg-sky-500/15 border border-sky-400/25 px-2.5 py-0.5 font-medium">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-3">
+          <UiBadge variant="secondary" class="inline-flex items-center gap-1">
             Dart &amp; Flutter Pub
-          </span>
-          <span class="rounded-full bg-white/10 px-2.5 py-0.5 capitalize">{{ registry.mode }}</span>
-          <span class="rounded-full bg-white/10 px-2.5 py-0.5 capitalize">{{ registry.visibility }}</span>
-          <span v-if="registry.is_default" class="rounded-full bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5">
+          </UiBadge>
+          <UiBadge variant="secondary" class="capitalize">{{ registry.mode }}</UiBadge>
+          <UiBadge variant="secondary" class="capitalize">{{ registry.visibility }}</UiBadge>
+          <UiBadge variant="secondary" v-if="registry.is_default" class="">
             Default Instance
-          </span>
+          </UiBadge>
         </div>
 
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">{{ registry.name }}</h1>
-            <p class="mt-1.5 text-sm text-slate-300 max-w-2xl">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+              {{ registry.name }}
+            </h1>
+            <p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">
               {{ registry.description || 'Self-hosted Dart and Flutter package repository.' }}
             </p>
           </div>
 
-          <button
+          <UiButton
+            variant="outline"
+            size="sm"
             type="button"
-            class="inline-flex items-center gap-2.5 rounded-lg bg-slate-900/90 border border-slate-700 px-3.5 py-2 text-xs font-mono text-sky-200 hover:border-sky-400/60 transition-colors text-left"
+            class="inline-flex items-center gap-2.5 font-mono text-left"
             @click="copyHostedUrl"
           >
-            <span class="truncate max-w-[300px] sm:max-w-[380px]">PUB_HOSTED_URL={{ hostedUrl }}</span>
-            <Check v-if="copiedUrl" class="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            <Copy v-else class="h-3.5 w-3.5 text-slate-400 shrink-0" />
-          </button>
+            <span class="truncate max-w-[300px] sm:max-w-[380px]"
+              >PUB_HOSTED_URL={{ hostedUrl }}</span
+            >
+            <Check v-if="copiedUrl" class="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <Copy v-else class="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          </UiButton>
         </div>
 
         <!-- Centered pub.dev-style search input -->
         <form class="mt-7 max-w-2xl" @submit.prevent="handleSearch">
           <div class="relative flex items-center">
-            <Search class="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-            <input
+            <Search class="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <UiInput
               v-model="searchQuery"
               type="text"
               placeholder="Search Dart & Flutter packages..."
-              class="w-full h-11 rounded-full bg-white/10 border border-white/15 pl-10 pr-24 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:bg-white/15 transition-all"
+              class="w-full"
             />
-            <button
-              type="submit"
-              class="absolute right-1.5 h-8 rounded-full bg-[#0175c2] hover:bg-[#0284d9] px-4 text-xs font-medium text-white transition-colors"
-            >
-              Search
-            </button>
+            <UiButton type="submit" class="absolute right-1.5"> Search </UiButton>
           </div>
         </form>
       </div>
@@ -151,55 +155,44 @@ watch(() => props.registry.slug, () => {
     <section class="mx-auto max-w-6xl px-4 sm:px-6 py-8">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div class="flex items-center gap-1.5">
-          <button
+          <UiButton
+            size="sm"
             type="button"
-            :class="[
-              'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-              originFilter === ''
-                ? 'bg-[#0175c2] text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-            ]"
+            :variant="originFilter === '' ? 'default' : 'outline'"
             @click="setOrigin('')"
           >
             All Packages ({{ total }})
-          </button>
-          <button
+          </UiButton>
+          <UiButton
+            size="sm"
             v-if="registry.mode !== 'proxy'"
             type="button"
-            :class="[
-              'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-              originFilter === 'hosted'
-                ? 'bg-[#0175c2] text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-            ]"
+            :variant="originFilter === 'hosted' ? 'default' : 'outline'"
             @click="setOrigin('hosted')"
           >
             Hosted
-          </button>
-          <button
+          </UiButton>
+          <UiButton
+            size="sm"
             v-if="registry.mode !== 'hosted'"
             type="button"
-            :class="[
-              'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-              originFilter === 'cached'
-                ? 'bg-[#0175c2] text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-            ]"
+            :variant="originFilter === 'cached' ? 'default' : 'outline'"
             @click="setOrigin('cached')"
           >
             Cached Upstream
-          </button>
+          </UiButton>
         </div>
 
         <p class="text-xs text-muted-foreground">
-          Showing {{ packages.length }} of {{ total }} packages in <span class="font-mono">/r/{{ registry.slug }}</span>
+          Showing {{ packages.length }} of {{ total }} packages in
+          <span class="font-mono">/r/{{ registry.slug }}</span>
         </p>
       </div>
 
       <SharedErrorBanner :message="errorMsg" class="mb-6" />
 
       <div v-if="loading" class="space-y-3">
-        <div v-for="n in 4" :key="n" class="h-28 rounded-lg border bg-card animate-pulse" />
+        <UiSkeleton v-for="n in 4" :key="n" class="h-28 rounded-lg" />
       </div>
 
       <SharedEmptyState
@@ -213,32 +206,30 @@ watch(() => props.registry.slug, () => {
           v-for="pkg in packages"
           :key="pkg.id"
           :to="`/explore/${registry.slug}/packages/${encodePathSegments(pkg.name)}`"
-          class="group block rounded-lg border bg-card p-5 hover:border-[#0175c2]/50 hover:shadow-md transition-all"
+          class="group block rounded-lg border bg-card p-5 hover:border-border hover:shadow-md transition-all"
         >
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-lg font-semibold text-[#0175c2] group-hover:underline">
+                <h2 class="text-lg font-semibold text-foreground group-hover:underline">
                   {{ pkg.name }}
                 </h2>
-                <span
-                  v-if="pkg.latest_version"
-                  class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700"
-                >
+                <UiBadge variant="secondary" v-if="pkg.latest_version" class="font-mono">
                   {{ pkg.latest_version }}
-                </span>
-                <UiBadge :variant="pkg.origin === 'hosted' ? 'info' : 'secondary'">
+                </UiBadge>
+                <UiBadge :variant="pkg.origin === 'hosted' ? 'secondary' : 'secondary'">
                   {{ pkg.origin === 'hosted' ? 'Hosted' : 'Cached' }}
                 </UiBadge>
-                <UiBadge v-if="pkg.is_discontinued" variant="warning">Discontinued</UiBadge>
+                <UiBadge v-if="pkg.is_discontinued" variant="outline">Discontinued</UiBadge>
               </div>
-              <p class="text-sm text-slate-600 line-clamp-2">
+              <p class="text-sm text-muted-foreground line-clamp-2">
                 {{ pkg.description || 'No package description provided in pubspec.yaml.' }}
               </p>
               <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground">
                 <span class="inline-flex items-center gap-1">
                   <Layers class="h-3.5 w-3.5" />
-                  {{ pkg.version_count }} {{ pkg.version_count === 1 ? 'version' : 'versions' }}
+                  {{ pkg.version_count }}
+                  {{ pkg.version_count === 1 ? 'version' : 'versions' }}
                 </span>
                 <span class="inline-flex items-center gap-1">
                   <Download class="h-3.5 w-3.5" />
@@ -251,7 +242,9 @@ watch(() => props.registry.slug, () => {
               </div>
             </div>
 
-            <div class="flex items-center gap-1 text-xs font-medium text-[#0175c2] shrink-0 self-end sm:self-center">
+            <div
+              class="flex items-center gap-1 text-xs font-medium text-foreground shrink-0 self-end sm:self-center"
+            >
               <span>Inspect</span>
               <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </div>
@@ -263,7 +256,12 @@ watch(() => props.registry.slug, () => {
         :page="page"
         :limit="limit"
         :total="total"
-        @change="(p) => { page = p; loadPackages() }"
+        @change="
+          (p) => {
+            page = p
+            loadPackages()
+          }
+        "
       />
     </section>
   </div>
