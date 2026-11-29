@@ -76,7 +76,7 @@ func Load() Config {
 		DefaultRegistryType:       getEnv("DEFAULT_REGISTRY_TYPE", "pub"),
 		DefaultRegistryMode:       getEnv("DEFAULT_REGISTRY_MODE", "hybrid"),
 		DefaultUpstreamURL:        getEnv("DEFAULT_UPSTREAM_URL", "https://pub.dev"),
-		SeedDefaultRegistry:       getEnvBool("SEED_DEFAULT_REGISTRY", true),
+		SeedDefaultRegistry:       getEnvBool("SEED_DEFAULT_REGISTRY", false),
 		SeedFlutterStorage:        getEnvBool("SEED_FLUTTER_STORAGE", true),
 		DefaultFlutterSlug:        getEnv("DEFAULT_FLUTTER_SLUG", "flutter-storage"),
 		DefaultFlutterName:        getEnv("DEFAULT_FLUTTER_NAME", "Flutter Storage Mirror"),

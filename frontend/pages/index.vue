@@ -134,9 +134,10 @@ onMounted(async () => {
             </div>
 
             <h3
-              class="text-base font-semibold text-foreground group-hover:text-primary transition-colors"
+              class="flex items-center gap-3 text-base font-semibold text-foreground group-hover:text-primary transition-colors"
             >
-              {{ reg.name }}
+              <SharedRegistryIcon :type="reg.type" class="size-7" />
+              <span>{{ reg.name }}</span>
             </h3>
             <p class="mt-1 text-xs text-muted-foreground line-clamp-2 min-h-[2rem]">
               {{ reg.description || 'Self-hosted package repository instance.' }}

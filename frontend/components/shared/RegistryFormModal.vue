@@ -537,7 +537,7 @@ async function handleSubmit() {
               </UiSelectTrigger>
               <UiSelectContent>
                 <UiSelectItem v-for="opt in typeOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  <SharedRegistryIcon :type="opt.value" />{{ opt.label }}
                 </UiSelectItem>
               </UiSelectContent>
             </UiSelect>

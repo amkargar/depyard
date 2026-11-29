@@ -110,6 +110,7 @@ onMounted(load)
           >
             <div class="min-w-0">
               <div class="flex items-center gap-2">
+                <SharedRegistryIcon :type="reg.type" />
                 <span class="font-medium text-sm text-foreground truncate">{{ reg.name }}</span>
                 <UiBadge variant="secondary" class="font-mono text-[11px]">{{ reg.type }}</UiBadge>
                 <UiBadge v-if="reg.visibility === 'public'" variant="secondary">Public</UiBadge>

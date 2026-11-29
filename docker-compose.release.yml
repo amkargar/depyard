@@ -28,6 +28,7 @@ services:
       DEFAULT_REGISTRY_NAME: Pub Public Mirror
       DEFAULT_REGISTRY_MODE: hybrid
       DEFAULT_UPSTREAM_URL: https://pub.dev
+      SEED_DEFAULT_REGISTRY: ${SEED_DEFAULT_REGISTRY:-false}
       SEED_FLUTTER_STORAGE: "true"
       DEFAULT_FLUTTER_SLUG: flutter-storage
       DEFAULT_FLUTTER_UPSTREAM_URL: https://storage.googleapis.com

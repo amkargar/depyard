@@ -213,8 +213,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Seed the default registry catalogue on a clean install. Instances are created
-	// disabled so an administrator can review them before they accept traffic.
+	// A normal installation starts without instances. The sample catalogue is
+	// available only when an administrator explicitly opts into seeding.
 	seedDefaultInstances(ctx, logger, cfg, regManager)
 
 	// Optional opt-in demo data seeding for local UI preview (never runs by default)
