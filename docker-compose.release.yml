@@ -68,6 +68,7 @@ services:
         condition: service_healthy
     environment:
       BACKEND_UPSTREAM: backend:8080
+      TLS_CERT_DIR: ${TLS_CERT_DIR:-./certs}
       TLS_CERT_FILE: ${TLS_CERT_FILE:-}
       TLS_KEY_FILE: ${TLS_KEY_FILE:-}
     volumes:

@@ -18,9 +18,11 @@ INSTALL_DIR="${DEPWARD_INSTALL_DIR:-$HOME/.depyard}"
 HTTP_PORT_EXPLICIT=0
 ADMIN_USERNAME_EXPLICIT=0
 ADMIN_EMAIL_EXPLICIT=0
+TLS_CERT_DIR_EXPLICIT=0
 [[ -n "${HTTP_PORT+x}" ]] && HTTP_PORT_EXPLICIT=1
 [[ -n "${ADMIN_USERNAME+x}" ]] && ADMIN_USERNAME_EXPLICIT=1
 [[ -n "${ADMIN_EMAIL+x}" ]] && ADMIN_EMAIL_EXPLICIT=1
+[[ -n "${TLS_CERT_DIR+x}" ]] && TLS_CERT_DIR_EXPLICIT=1
 
 HTTP_PORT="${HTTP_PORT:-8080}"
 ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
@@ -74,7 +76,8 @@ Options:
 
 Environment:
   BIND_HOST, BIND_PORT (overrides HTTP_PORT), HTTP_PORT, PUBLIC_BASE_URL
-  TLS_CERT_DIR (host), TLS_CERT_FILE and TLS_KEY_FILE (container paths)
+  TLS_CERT_DIR (host directory; explicit relative paths use your current directory)
+  TLS_CERT_FILE, TLS_KEY_FILE (filenames within TLS_CERT_DIR, or full host/container paths)
   ADMIN_USERNAME, ADMIN_EMAIL, ADMIN_PASSWORD
   DEPWARD_INSTALL_DIR, DEPWARD_VERSION, NO_COLOR
 
@@ -139,6 +142,7 @@ command -v "$DOCKER_BIN" >/dev/null 2>&1 || fail "Docker is required but was not
 
 mkdir -p "$INSTALL_DIR" || fail "cannot create install directory '$INSTALL_DIR'"
 chmod 700 "$INSTALL_DIR" || true
+INSTALL_DIR="$(cd -- "$INSTALL_DIR" && pwd -P)"
 
 ENV_FILE="$INSTALL_DIR/.env"
 STATE_FILE="$INSTALL_DIR/.depyard-state"
@@ -302,6 +306,7 @@ TLS_KEY_FILE="${TLS_KEY_FILE-$(env_value TLS_KEY_FILE "$ENV_FILE")}"
 PUBLIC_BASE_URL="${PUBLIC_BASE_URL-$(env_value PUBLIC_BASE_URL "$ENV_FILE")}"
 BIND_HOST="${BIND_HOST:-0.0.0.0}"
 TLS_CERT_DIR="${TLS_CERT_DIR:-./certs}"
+tls_dir_input="${TLS_CERT_DIR%/}"
 port="${BIND_PORT:-$HTTP_PORT}"
 [[ "$port" =~ ^[0-9]{1,5}$ ]] && (( 10#$port > 0 && 10#$port <= 65535 )) || fail "invalid bind port"
 [[ "$BIND_HOST" =~ ^[a-zA-Z0-9:.%-]+$ ]] || fail "invalid bind host"
@@ -309,6 +314,49 @@ for path in "$TLS_CERT_DIR" "$TLS_CERT_FILE" "$TLS_KEY_FILE"; do
   [[ "$path" =~ ^[a-zA-Z0-9_./-]*$ ]] || fail "invalid TLS path"
 done
 [[ -n "$TLS_CERT_FILE" && -n "$TLS_KEY_FILE" || -z "$TLS_CERT_FILE" && -z "$TLS_KEY_FILE" ]] || fail "set TLS_CERT_FILE and TLS_KEY_FILE together"
+
+# Explicit relative directories are relative to the caller's working directory;
+# saved/default directories are relative to the managed Compose project. Persist
+# an absolute host path so re-runs from another directory keep the same mount.
+case "$TLS_CERT_DIR" in
+  /*) ;;
+  *)
+    if [[ "$TLS_CERT_DIR_EXPLICIT" -eq 1 ]]; then
+      TLS_CERT_DIR="$PWD/$TLS_CERT_DIR"
+    else
+      TLS_CERT_DIR="$INSTALL_DIR/$TLS_CERT_DIR"
+    fi
+    ;;
+esac
+if [[ -d "$TLS_CERT_DIR" ]]; then
+  TLS_CERT_DIR="$(cd -- "$TLS_CERT_DIR" && pwd -P)"
+else
+  TLS_CERT_DIR="${TLS_CERT_DIR%/}"
+fi
+
+tls_container_file() {
+  local input="$1" relative host_file
+  case "$input" in
+    /run/depyard/tls/*) relative="${input#/run/depyard/tls/}" ;;
+    "$TLS_CERT_DIR"/*) relative="${input#"$TLS_CERT_DIR"/}" ;;
+    "$tls_dir_input"/*) relative="${input#"$tls_dir_input"/}" ;;
+    /*) fail "TLS file '$input' is outside TLS_CERT_DIR='$TLS_CERT_DIR'; set TLS_CERT_DIR to a common parent and use filenames relative to it" ;;
+    *) relative="${input#./}" ;;
+  esac
+  case "/$relative/" in
+    */../*) fail "TLS file '$input' must stay inside TLS_CERT_DIR" ;;
+  esac
+  host_file="$TLS_CERT_DIR/$relative"
+  if [[ -L "$host_file" && ! -e "$host_file" ]]; then
+    fail "broken TLS symlink '$host_file'; mount the directory containing both the link and target (for Certbot: the whole /etc/letsencrypt tree)"
+  fi
+  [[ -f "$host_file" && -r "$host_file" ]] || fail "missing or unreadable TLS file '$host_file'; TLS_CERT_DIR is a host directory, and relative paths use that directory"
+  printf '/run/depyard/tls/%s' "$relative"
+}
+if [[ -n "$TLS_CERT_FILE" ]]; then
+  TLS_CERT_FILE="$(tls_container_file "$TLS_CERT_FILE")"
+  TLS_KEY_FILE="$(tls_container_file "$TLS_KEY_FILE")"
+fi
 public_url_re='^https?://[][a-zA-Z0-9.:/_-]+$'
 [[ -z "$PUBLIC_BASE_URL" || "$PUBLIC_BASE_URL" =~ $public_url_re ]] || fail "invalid public base URL"
 scheme=http
@@ -450,6 +498,7 @@ services:
         condition: service_healthy
     environment:
       BACKEND_UPSTREAM: backend:8080
+      TLS_CERT_DIR: \${TLS_CERT_DIR:-./certs}
       TLS_CERT_FILE: \${TLS_CERT_FILE:-}
       TLS_KEY_FILE: \${TLS_KEY_FILE:-}
     volumes:

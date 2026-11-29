@@ -74,11 +74,25 @@ BIND_HOST=0.0.0.0
 BIND_PORT=443
 PUBLIC_BASE_URL=https://packages.example.org
 TLS_CERT_DIR=/srv/depyard/certs
-TLS_CERT_FILE=/run/depyard/tls/fullchain.pem
-TLS_KEY_FILE=/run/depyard/tls/privkey.pem
+TLS_CERT_FILE=fullchain.pem
+TLS_KEY_FILE=privkey.pem
 ```
 
-`TLS_CERT_DIR` is on the **host**. It is mounted read-only at `/run/depyard/tls` inside NGINX; both PEMs (including any symlink targets) must be accessible there. Keep private keys outside Git/build contexts and restrict host permissions. Recreate the gateway after changing its environment (`docker compose up -d --build` for a source install); restart it after renewing the PEMs. Clients must trust the issuing CA. The selected public port now speaks **only HTTPS**, including the SPA, REST API and registry endpoints. The backend remains HTTP on the private Compose network. For TLS termination at an existing reverse proxy instead, leave both TLS variables empty and configure the public HTTPS origin. On an existing installation also check **Admin → Settings → Public Base URL**: persisted settings take precedence over the bootstrap environment.
+`TLS_CERT_DIR` is on the **host**. It is mounted read-only at `/run/depyard/tls` inside NGINX. File values can be filenames relative to that directory, full host paths **inside** that directory, or explicit container paths such as `/run/depyard/tls/fullchain.pem`. Host paths are translated to the container mount; an unrelated host path is not visible inside the container.
+
+With the installer, an explicitly supplied relative `TLS_CERT_DIR=./certs` is resolved from the directory where you run the command and saved as an absolute path. A default or previously saved relative directory is resolved from the installation directory (normally `~/.depyard`). With direct Compose usage, relative mount paths are relative to the Compose project. The installer checks that both files exist and are readable before writing configuration or starting services.
+
+For **Certbot / Let's Encrypt**, `live/<domain>/*.pem` usually contains relative symlinks into `archive/<domain>`. Mount the whole certificate tree so both ends remain accessible:
+
+```dotenv
+TLS_CERT_DIR=/etc/letsencrypt
+TLS_CERT_FILE=live/packages.example.org/fullchain.pem
+TLS_KEY_FILE=live/packages.example.org/privkey.pem
+```
+
+Mounting only `/etc/letsencrypt/live/packages.example.org` breaks those links. A broken-link startup error names the resolved file and explains this mount requirement. Do not loosen private-key permissions to work around a wrong mount.
+
+Keep private keys outside Git/build contexts and restrict host permissions. Recreate the gateway after changing its environment (`docker compose up -d --build` for a source install); restart it after renewing the PEMs. Clients must trust the issuing CA. The selected public port speaks **only HTTPS**, including the SPA, REST API and registry endpoints. The backend remains HTTP on the private Compose network. For TLS termination at an existing reverse proxy instead, leave both TLS variables empty and configure the public HTTPS origin. On an existing installation also check **Admin → Settings → Public Base URL**: persisted settings take precedence over the bootstrap environment.
 
 For a **local TLS test only**, you can make a one-day certificate and verify it explicitly. Use a CA-issued certificate for a shared deployment.
 

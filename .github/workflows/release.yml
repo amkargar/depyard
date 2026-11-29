@@ -52,6 +52,7 @@ jobs:
         run: |
           bash -n install.sh
           bash tests/installer_test.sh
+          sh tests/gateway_tls_test.sh
 
           # Verify the release-stamped variant that users actually download.
           sed -e 's|^INSTALLER_VERSION=.*|INSTALLER_VERSION="v1.4.0"|' \
