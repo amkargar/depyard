@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compose terminates TLS here so the SPA and registry URLs share the same
-# origin. Configure exactly one public listener; do not fall back to plaintext.
+# origin. Plain HTTP on the TLS listener redirects to HTTPS.
 set -eu
 conf=/etc/nginx/includes/listener.conf
 cert=${TLS_CERT_FILE:-}
@@ -55,4 +55,8 @@ listen 80 ssl default_server;
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_certificate "$cert";
 ssl_certificate_key "$key";
+# NGINX reports plaintext on an SSL listener as 497. Keep the client-visible
+# authority (including custom published ports and IPv6), raw path and query.
+# 308 preserves methods and bodies when registry clients follow the redirect.
+error_page 497 =308 https://\$http_host\$request_uri;
 CONFIG
