@@ -110,12 +110,14 @@ func (r *PyPIRegistry) handleSimpleProject(w http.ResponseWriter, req *http.Requ
 
 	// In proxy mode an unknown project is fetched from upstream on demand.
 	if len(files) == 0 && r.canProxy(project) {
-		if _, syncErr := r.syncProjectFromUpstream(req.Context(), project); syncErr == nil {
-			files, versions, err = r.projectFiles(req.Context(), project)
-			if err != nil {
-				writeProblem(w, http.StatusInternalServerError, "Internal Server Error", err.Error())
-				return
-			}
+		if _, syncErr := r.syncProjectFromUpstream(req.Context(), project); syncErr != nil {
+			writeProblem(w, http.StatusBadGateway, "Bad Gateway", syncErr.Error())
+			return
+		}
+		files, versions, err = r.projectFiles(req.Context(), project)
+		if err != nil {
+			writeProblem(w, http.StatusInternalServerError, "Internal Server Error", err.Error())
+			return
 		}
 	}
 
@@ -240,7 +242,15 @@ func (r *PyPIRegistry) serveDistribution(w http.ResponseWriter, req *http.Reques
 
 // serveMetadata streams the PEP 658 core metadata sidecar of a distribution file.
 func (r *PyPIRegistry) serveMetadata(w http.ResponseWriter, req *http.Request, file *PyFile) {
-	f, _, err := r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, metadataArtifactKey(file.ProjectName, file.Version, file.Filename))
+	key := metadataArtifactKey(file.ProjectName, file.Version, file.Filename)
+	f, _, err := r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
+	if err != nil && file.HasMetadata && r.canProxy(file.ProjectName) {
+		if fetchErr := r.cacheUpstreamMetadata(req.Context(), file); fetchErr != nil {
+			writeProblem(w, http.StatusBadGateway, "Bad Gateway", fetchErr.Error())
+			return
+		}
+		f, _, err = r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
+	}
 	if err != nil {
 		writeProblem(w, http.StatusNotFound, "Not Found", "Core metadata is not available for this file.")
 		return
@@ -386,14 +396,21 @@ func (r *PyPIRegistry) projectNames(ctx context.Context) ([]string, error) {
 
 // projectFiles returns the distribution files and versions of a project.
 func (r *PyPIRegistry) projectFiles(ctx context.Context, project string) ([]*PyFile, []string, error) {
-	files, _, err := r.store.ListFiles(ctx, FileListQuery{
-		RegistryID:  r.inst.ID,
-		ProjectName: project,
-		IncludePre:  true,
-		Limit:       1000,
-	})
-	if err != nil {
-		return nil, nil, err
+	// The metadata store caps each page at 500 files. Simple API responses must
+	// expose all candidates, otherwise pip may miss current compatible wheels.
+	var files []*PyFile
+	for page := 1; ; page++ {
+		batch, total, err := r.store.ListFiles(ctx, FileListQuery{
+			RegistryID: r.inst.ID, ProjectName: project, IncludePre: true,
+			Page: page, Limit: 500,
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		files = append(files, batch...)
+		if len(batch) == 0 || int64(len(files)) >= total {
+			break
+		}
 	}
 	// Sort by PEP 440 version ordering, newest last, so the index lists the
 	// newest release first for clients that read the file order.

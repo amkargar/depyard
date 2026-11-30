@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -25,7 +26,7 @@ type upstreamJSONIndex struct {
 		URL            string            `json:"url"`
 		Hashes         map[string]string `json:"hashes"`
 		RequiresPython string            `json:"requires-python"`
-		Yanked         bool              `json:"yanked"`
+		Yanked         upstreamYanked    `json:"yanked"`
 		UploadTime     string            `json:"upload-time"`
 		// CoreMetadata is either a hash dictionary (PEP 691) or a
 		// "<algorithm>=<digest>" string (the form pip uses).
@@ -34,6 +35,25 @@ type upstreamJSONIndex struct {
 		Size             int64           `json:"size"`
 	} `json:"files"`
 	Versions []string `json:"versions"`
+}
+
+// upstreamYanked accepts the Simple API's boolean-or-reason representation.
+// An empty string still marks a file as yanked.
+type upstreamYanked struct {
+	Value  bool
+	Reason string
+}
+
+func (y *upstreamYanked) UnmarshalJSON(data []byte) error {
+	*y = upstreamYanked{}
+	if len(data) > 0 && data[0] == '"' {
+		if err := json.Unmarshal(data, &y.Reason); err != nil {
+			return err
+		}
+		y.Value = true
+		return nil
+	}
+	return json.Unmarshal(data, &y.Value)
 }
 
 // upstreamHTMLLink is one anchor of an upstream PEP 503 HTML index page.
@@ -123,6 +143,7 @@ func (r *PyPIRegistry) syncProjectFromUpstream(ctx context.Context, project stri
 			MetadataDigest: f.MetadataDigest,
 			HasMetadata:    f.HasMetadata,
 			Yanked:         f.Yanked,
+			YankedReason:   f.YankedReason,
 			Origin:         OriginCached,
 			UploadTime:     f.UploadTime,
 			CachedAt:       &now,
@@ -215,7 +236,8 @@ func parseUpstreamJSONIndex(body []byte, project string) ([]*PyFile, error) {
 			SizeBytes:      f.Size,
 			MetadataDigest: metadataDigest,
 			HasMetadata:    hasMetadata,
-			Yanked:         f.Yanked,
+			Yanked:         f.Yanked.Value,
+			YankedReason:   f.Yanked.Reason,
 			UploadTime:     uploadTime,
 		})
 	}
@@ -535,4 +557,33 @@ func parseMetadataHash(raw json.RawMessage) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// cacheUpstreamMetadata mirrors advertised PEP 658 sidecars on demand. Resolve
+// the distribution URL first: PyPI serves these on files.pythonhosted.org.
+func (r *PyPIRegistry) cacheUpstreamMetadata(ctx context.Context, file *PyFile) error {
+	target, err := r.resolveUpstreamFileURL(ctx, file.ProjectName, file.Filename)
+	if err != nil {
+		return err
+	}
+	if target == "" {
+		return fmt.Errorf("upstream metadata URL is unavailable")
+	}
+	u, err := url.Parse(resolveAgainstBase(strings.TrimRight(r.inst.UpstreamURL, "/"), target))
+	if err != nil {
+		return err
+	}
+	u.Fragment = ""
+	u.Path += ".metadata"
+	u.RawPath = ""
+	resp, err := r.deps.Upstream.GetWithOptions(ctx, u.String(), r.inst.UpstreamRequestOptions(nil, r.upstreamTimeout()))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("upstream metadata returned status %d", resp.StatusCode)
+	}
+	_, err = r.storeArtifact(ctx, metadataArtifactKey(file.ProjectName, file.Version, file.Filename), resp.Body, file.MetadataDigest, storage.OriginCached)
+	return err
 }

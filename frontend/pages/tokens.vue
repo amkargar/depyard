@@ -3,7 +3,7 @@ import { Plus, Copy, Check, Ban, Trash2, KeyRound } from '@lucide/vue'
 import type { AccessToken, PermissionScope, PublicRegistryView } from '~/types/registry'
 import { formatDate, formatRelative, copyText } from '~/utils/format'
 
-definePageMeta({ layout: 'user' })
+definePageMeta({ layout: 'user', middleware: 'account' })
 
 const loading = ref(true)
 const errorMsg = ref('')

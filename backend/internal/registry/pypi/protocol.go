@@ -52,13 +52,10 @@ type simpleFile struct {
 	YankedReason   string            `json:"yanked_reason,omitempty"`
 	// DistInfoMetadata carries the PEP 658 metadata hash.
 	//
-	// The Simple Repository API defines this key as either a boolean or a
-	// hash description. This implementation uses the "<algorithm>=<digest>"
-	// string form, which is the same syntax the HTML "data-dist-info-metadata"
-	// attribute uses and the form every released pip version understands.
-	DistInfoMetadata string `json:"dist-info-metadata,omitempty"`
+	// JSON uses a hash dictionary; HTML uses "algorithm=digest" attributes.
+	DistInfoMetadata map[string]string `json:"dist-info-metadata,omitempty"`
 	// CoreMetadata is the PEP 714 alias of dist-info-metadata.
-	CoreMetadata string `json:"core-metadata,omitempty"`
+	CoreMetadata map[string]string `json:"core-metadata,omitempty"`
 	// Size is the PEP 700 file size in bytes.
 	Size int64 `json:"size,omitempty"`
 	// UploadTime is the PEP 700 upload timestamp in ISO 8601.
@@ -324,9 +321,7 @@ func buildSimpleFiles(files []*PyFile, baseURL string, includePre bool) []simple
 			entry.UploadTime = f.UploadTime.UTC().Format(time.RFC3339)
 		}
 		if f.HasMetadata && f.MetadataDigest != "" {
-			// Use the "<algorithm>=<digest>" string form, matching the HTML
-			// attribute syntax and the form pip expects.
-			ref := "sha256=" + f.MetadataDigest
+			ref := map[string]string{"sha256": f.MetadataDigest}
 			entry.DistInfoMetadata = ref
 			entry.CoreMetadata = ref
 		}

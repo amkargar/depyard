@@ -33,10 +33,8 @@ const navItems = [
   { to: '/admin/settings', label: 'Settings', icon: Settings, exact: false },
 ]
 
-// An administrator is also an ordinary account: they need the same personal
-// pages every other user has (their own profile, password and personal
-// tokens). These live under the user layout, so the admin console links out
-// to them instead of duplicating them.
+// Shared account pages select the admin layout for administrators, keeping
+// console navigation available alongside personal profile and token settings.
 const accountItems = [
   {
     to: '/dashboard',

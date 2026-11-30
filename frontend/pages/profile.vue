@@ -2,7 +2,7 @@
 import { UserCircle, KeyRound, Save } from '@lucide/vue'
 import type { User } from '~/types/registry'
 
-definePageMeta({ layout: 'user' })
+definePageMeta({ layout: 'user', middleware: 'account' })
 
 const { user, isAdmin, refresh } = useAuth()
 

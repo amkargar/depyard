@@ -375,12 +375,17 @@ onMounted(async () => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <NuxtLink :to="`/explore/${reg.slug}`">
-            <UiButton variant="outline" size="sm">
+          <UiButton as-child variant="outline" size="sm">
+            <NuxtLink
+              :to="`/explore/${reg.slug}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Explorer in a new tab"
+            >
               <ExternalLink class="h-3.5 w-3.5" />
               Open Explorer
-            </UiButton>
-          </NuxtLink>
+            </NuxtLink>
+          </UiButton>
           <UiButton variant="outline" size="sm" @click="editOpen = true">
             <Settings2 class="h-3.5 w-3.5" />
             Configure
