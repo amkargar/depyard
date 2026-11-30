@@ -2,7 +2,7 @@
 import { Compass, KeyRound, UserCircle, Package, ArrowRight } from '@lucide/vue'
 import type { PublicRegistryView } from '~/types/registry'
 
-definePageMeta({ layout: 'user' })
+definePageMeta({ layout: 'user', middleware: 'account' })
 
 const { user, isAdmin } = useAuth()
 const loading = ref(true)

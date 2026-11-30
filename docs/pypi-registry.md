@@ -115,6 +115,10 @@ curl -s -H 'Accept: application/vnd.pypi.simple.v1+json' \
 
 ### Core metadata (PEP 658 / PEP 714)
 
+Proxy and hybrid registries fetch advertised upstream metadata sidecars on demand,
+verify their SHA-256 digest, and cache them. JSON indexes advertise metadata hashes
+as dictionaries; HTML indexes use `algorithm=digest` attributes.
+
 When a distribution carries core metadata, the index advertises its hash and the
 metadata file itself is served next to the distribution:
 
@@ -125,6 +129,25 @@ metadata file itself is served next to the distribution:
 
 Installers use the sidecar to resolve dependencies without downloading the whole
 distribution. Set `serve_core_metadata=false` to turn this off.
+
+### Troubleshooting package lookup
+
+Use an index URL ending in `/r/<registry-slug>/simple/`. The upstream URL should
+be the repository origin, such as `https://pypi.org`. Proxy and hybrid indexes
+include every page of known files, including projects with over 500 distributions.
+Withdrawn (yanked) releases may carry either a boolean marker or a text reason;
+both representations are supported.
+
+A genuinely missing upstream project returns 404. Upstream connection, server,
+and index parsing failures return 502 with problem details instead of being
+reported as a missing package.
+
+For an optional live pip download check against PyPI:
+
+```bash
+cd backend
+DEPYARD_TEST_PYTHON=python3 go test -run TestLivePyPIClientDownload -v ./internal/registry/pypi
+```
 
 ### Versions (PEP 440)
 

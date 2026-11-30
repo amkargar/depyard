@@ -529,8 +529,9 @@ func TestPyPIProxyModeMirrorsUpstream(t *testing.T) {
 	rec := doRequest(t, reg, "GET", "/simple/demo/", map[string]string{
 		"Accept": "application/vnd.pypi.simple.v1+json",
 	})
-	_ = rec
-	_ = upstreamHits
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "demo-1.0-py3-none-any.whl") || upstreamHits != 1 {
+		t.Fatalf("proxy lookup: status %d, upstream hits %d, body %s", rec.Code, upstreamHits, rec.Body.String())
+	}
 }
 
 func TestPyPIProjectNotFound(t *testing.T) {
