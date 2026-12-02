@@ -21,10 +21,12 @@ gateway() {
 }
 gateway
 grep -Fxq 'listen 80 default_server;' "$work/listener.conf"
+! grep -q 'error_page 497' "$work/listener.conf"
 
 TLS_CERT_FILE=fullchain.pem TLS_KEY_FILE=privkey.pem gateway
 grep -Fxq "ssl_certificate \"$mount/fullchain.pem\";" "$work/listener.conf"
 grep -Fxq 'listen 80 ssl default_server;' "$work/listener.conf"
+grep -Fxq 'error_page 497 =308 https://$http_host$request_uri;' "$work/listener.conf"
 
 TLS_CERT_DIR=/srv/certs TLS_CERT_FILE=/srv/certs/fullchain.pem TLS_KEY_FILE=/srv/certs/privkey.pem gateway
 grep -Fxq "ssl_certificate_key \"$mount/privkey.pem\";" "$work/listener.conf"
