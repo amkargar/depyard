@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { expect } from 'playwright/test'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -77,6 +78,8 @@ try {
         }
       else if (url.pathname.endsWith('/api/artifacts')) {
         requests.push(url.searchParams.get('category'))
+        // Keep the old rows visible while a filter request is in flight.
+        await new Promise((resolve) => setTimeout(resolve, 150))
         const filtered = items.filter(
           (item) =>
             (!url.searchParams.get('category') ||
@@ -98,7 +101,7 @@ try {
         body = { projects: [], total: 0 }
       else if (url.pathname.endsWith('/api/packages'))
         body = { packages: [], total: 0 }
-      route.fulfill({ json: body })
+      await route.fulfill({ json: body })
     })
     const assertSearch = async () => {
       const group = page.locator('[data-slot="input-group"]:visible').first()
@@ -121,24 +124,29 @@ try {
       )
       await input.fill('')
     }
+    const assertArtifacts = async (expected) => {
+      const rows = page.locator('tbody tr')
+      // A matching cell may still belong to the previous, unfiltered table.
+      // Wait for both the final row count and each expected artifact path.
+      await expect(rows).toHaveCount(expected.length)
+      for (const [index, item] of expected.entries()) {
+        await expect(rows.nth(index).getByRole('cell').first()).toContainText(
+          item.path,
+        )
+      }
+    }
     await page.goto(`${base}/explore/test`)
     await assertSearch()
-    await page.getByRole('cell', { name: items[0].path }).waitFor()
+    await assertArtifacts(items)
     for (const [label, category] of categories) {
       await page.getByRole('button', { name: label, exact: true }).click()
-      await page
-        .getByRole('cell', {
-          name: `${category}/object-${categories.findIndex((c) => c[1] === category)}.zip`,
-        })
-        .waitFor()
+      await assertArtifacts(items.filter((item) => item.category === category))
       assert.equal(requests.at(-1), category)
-      assert.equal(await page.locator('tbody tr').count(), 1)
     }
     await page
       .getByRole('button', { name: 'All Cached Objects', exact: true })
       .click()
-    await page.getByRole('cell', { name: items[0].path }).waitFor()
-    assert.equal(await page.locator('tbody tr').count(), 4)
+    await assertArtifacts(items)
     await page.getByRole('tab', { name: 'Flutter SDK Versions' }).click()
     await assertSearch()
     for (kind of ['goproxy', 'pypi', 'npm', 'pub']) {
