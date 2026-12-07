@@ -743,8 +743,10 @@ onMounted(async () => {
                 }
               "
             >
-              <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <UiInput v-model="artSearch" placeholder="Filter artifacts by name or path..." />
+              <UiInputGroup>
+                <UiInputGroupInput v-model="artSearch" placeholder="Filter artifacts by name or path..." />
+                <UiInputGroupAddon><Search /></UiInputGroupAddon>
+              </UiInputGroup>
             </form>
             <UiSelect
               v-model="artOrigin"

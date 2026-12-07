@@ -190,15 +190,14 @@ watch(
       </div>
 
       <form class="relative" @submit.prevent="handleSearch">
-        <Search
-          class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
-        />
-        <UiInput
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search npm packages by name…"
-          class="w-full"
-        />
+        <UiInputGroup>
+          <UiInputGroupInput
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search npm packages by name…"
+          />
+          <UiInputGroupAddon><Search /></UiInputGroupAddon>
+        </UiInputGroup>
       </form>
 
       <SharedErrorBanner v-if="errorMsg" :message="errorMsg" />

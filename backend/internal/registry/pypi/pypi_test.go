@@ -9,9 +9,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -122,7 +126,25 @@ func newTestRegistry(t *testing.T, mode registry.RepositoryMode, upstreamURL str
 		AuthPolicy:  registry.AuthPolicy{AllowAnonymousRead: true},
 		Config:      cfg,
 	}
-	reg, err := pypi.New(inst, deps, pypi.NewMemoryStore())
+	var metadata pypi.MetadataStore = pypi.NewMemoryStore()
+	if uri := os.Getenv("DEPYARD_TEST_MONGO_URI"); uri != "" {
+		client, err := mongo.Connect(options.Client().ApplyURI(uri))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := client.Ping(ctx, nil); err != nil {
+			t.Fatal(err)
+		}
+		db := client.Database(fmt.Sprintf("depyard_test_%d", time.Now().UnixNano()))
+		t.Cleanup(func() { _ = db.Drop(context.Background()); _ = client.Disconnect(context.Background()) })
+		metadata, err = pypi.NewMongoStore(ctx, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reg, err := pypi.New(inst, deps, metadata)
 	if err != nil {
 		t.Fatalf("pypi.New: %v", err)
 	}

@@ -61,6 +61,47 @@ jobs:
       - name: Generate static SPA
         run: npm run generate
 
+      - name: Install browser for UI regression tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test registry filters and search fields on desktop and mobile
+        run: npm run test:ui
+
+  native-clients:
+    name: Native clients and MongoDB cache persistence
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test PyPI metadata on MongoDB
+        working-directory: backend
+        env:
+          DEPYARD_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+        run: go test -race -count=1 ./internal/registry/pypi
+      - name: Build production server
+        run: go -C backend build -o "$RUNNER_TEMP/depyard" ./cmd/server
+      - name: Download with real Go, pip and npm clients, restart and repeat offline
+        env:
+          DEPYARD_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+          DEPYARD_TEST_SERVER_BIN: ${{ runner.temp }}/depyard
+        run: python tests/native_clients_test.py
+
   docker:
     name: Docker Build Verification
     runs-on: ubuntu-latest

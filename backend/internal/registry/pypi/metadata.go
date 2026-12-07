@@ -486,7 +486,7 @@ func (s *MongoStore) UpsertProject(ctx context.Context, p *PyProject) error {
 	if cp.CreatedAt.IsZero() {
 		cp.CreatedAt = cp.UpdatedAt
 	}
-	_, err := s.projects.ReplaceOne(ctx, bson.M{"_id": cp.ID}, cp, options.Replace().SetUpsert(true))
+	_, err := upsertMetadata(ctx, s.projects, bson.M{"registry_id": cp.RegistryID, "name": cp.Name}, cp)
 	if err != nil {
 		return err
 	}
@@ -572,7 +572,7 @@ func (s *MongoStore) UpsertRelease(ctx context.Context, r *PyRelease) error {
 	if cp.CreatedAt.IsZero() {
 		cp.CreatedAt = cp.UpdatedAt
 	}
-	_, err := s.releases.ReplaceOne(ctx, bson.M{"_id": cp.ID}, cp, options.Replace().SetUpsert(true))
+	_, err := upsertMetadata(ctx, s.releases, bson.M{"registry_id": cp.RegistryID, "project_name": cp.ProjectName, "version": cp.Version}, cp)
 	return err
 }
 
@@ -645,7 +645,7 @@ func (s *MongoStore) UpsertFile(ctx context.Context, f *PyFile) error {
 	cp := *f
 	cp.ProjectName = NormalizeProjectName(f.ProjectName)
 	cp.CreatedAt = time.Now().UTC()
-	_, err := s.files.ReplaceOne(ctx, bson.M{"_id": cp.ID}, cp, options.Replace().SetUpsert(true))
+	_, err := upsertMetadata(ctx, s.files, bson.M{"registry_id": cp.RegistryID, "project_name": cp.ProjectName, "version": cp.Version, "filename": cp.Filename}, cp)
 	return err
 }
 
@@ -824,4 +824,28 @@ func sortFiles(items []*PyFile) {
 		}
 		return items[i].Filename < items[j].Filename
 	})
+}
+
+// Metadata identity is the registry-scoped package key. Index syncs and downloads
+// construct fresh records, so replacing by a new random _id violates the unique
+// package index on MongoDB even though the memory store accepts the same update.
+func upsertMetadata(ctx context.Context, col *mongo.Collection, key bson.M, doc any) (*mongo.UpdateResult, error) {
+	data, err := bson.Marshal(doc)
+	if err != nil {
+		return nil, err
+	}
+	var fields bson.M
+	if err := bson.Unmarshal(data, &fields); err != nil {
+		return nil, err
+	}
+	id, created := fields["_id"], fields["created_at"]
+	delete(fields, "_id")
+	delete(fields, "created_at")
+	update := bson.M{"$set": fields, "$setOnInsert": bson.M{"_id": id, "created_at": created}}
+	result, err := col.UpdateOne(ctx, key, update, options.UpdateOne().SetUpsert(true))
+	if mongo.IsDuplicateKeyError(err) {
+		// Another request may have inserted the same natural key concurrently.
+		return col.UpdateOne(ctx, key, update)
+	}
+	return result, err
 }

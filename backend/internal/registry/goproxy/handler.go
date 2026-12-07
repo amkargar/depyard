@@ -48,6 +48,15 @@ func (r *GoRegistry) buildHandler() http.Handler {
 			return
 		}
 
+		if strings.HasSuffix(req.URL.Path, "/@latest") {
+			modulePath, ok := decodeProxyPath(strings.TrimSuffix(strings.TrimPrefix(req.URL.Path, "/"), "/@latest"))
+			if !ok {
+				writeGoError(w, 404, "NotFound", "invalid module path")
+				return
+			}
+			r.serveLatest(w, req, modulePath)
+			return
+		}
 		modulePath, file, ok := splitProxyPath(req.URL.Path)
 		if !ok {
 			writeGoError(w, http.StatusNotFound, "NotFound", "invalid GOPROXY request path")
@@ -90,7 +99,11 @@ func splitProxyPath(rawPath string) (modulePath, file string, ok bool) {
 func (r *GoRegistry) authorizeRequest(w http.ResponseWriter, req *http.Request) bool {
 	name, _, ok := splitProxyPath(req.URL.Path)
 	if !ok {
-		name = req.PathValue("path")
+		if strings.HasSuffix(req.URL.Path, "/@latest") {
+			name, _ = decodeProxyPath(strings.TrimSuffix(strings.TrimPrefix(req.URL.Path, "/"), "/@latest"))
+		} else {
+			name = req.PathValue("path")
+		}
 	}
 	return r.authorize(w, req, name, auth.PermissionRead)
 }
@@ -329,8 +342,40 @@ func (r *GoRegistry) resolveVersion(ctx context.Context, modulePath, version str
 	if r.inst.Mode == registry.ModeHosted {
 		return nil, ErrVersionNotFound
 	}
-	if _, _, ferr := r.getOrFetchModule(ctx, modulePath); ferr != nil {
-		return nil, ferr
+	// Pseudo-versions and retracted versions need not appear in @v/list.
+	return r.fetchVersion(ctx, modulePath, version)
+}
+
+func (r *GoRegistry) serveLatest(w http.ResponseWriter, req *http.Request, modulePath string) {
+	if !r.authorizeRequest(w, req) {
+		return
 	}
-	return r.store.GetVersion(ctx, r.inst.ID, modulePath, version)
+	if !r.isModuleAllowed(modulePath) {
+		writeGoError(w, 404, "NotFound", "module not found")
+		return
+	}
+	if r.inst.Mode != registry.ModeHosted {
+		ver, err := r.fetchVersion(req.Context(), modulePath, "")
+		if err == nil {
+			writeGoJSON(w, 200, VersionInfo{Version: ver.Version, Time: ver.InfoTime})
+			return
+		}
+		writeUpstreamFailure(w, err, "module not found")
+		return
+	}
+	_, versions, err := r.getOrFetchModule(req.Context(), modulePath)
+	if err != nil || len(versions) == 0 {
+		writeGoError(w, 404, "NotFound", "module not found")
+		return
+	}
+	SortVersionsAscending(versions)
+	// Prefer a stable release over a prerelease, as the go command does.
+	latest := versions[len(versions)-1]
+	for i := len(versions) - 1; i >= 0; i-- {
+		if !strings.Contains(stripBuildMetadata(versions[i].Version), "-") {
+			latest = versions[i]
+			break
+		}
+	}
+	writeGoJSON(w, 200, VersionInfo{Version: latest.Version, Time: latest.InfoTime})
 }

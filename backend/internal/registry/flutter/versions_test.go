@@ -37,11 +37,11 @@ func TestParseConfigDownloadStorageSettings(t *testing.T) {
 	}
 
 	cfg, err = flutter.ParseConfig(map[string]any{
-		"storage_name":  " Regional Flutter Mirror ",
+		"storage_name": " Regional Flutter Mirror ",
 		"download_storage": []map[string]any{
 			{
-				"name":          "flutter_infra_release",
-				"upstream_url":  "https://storage.flutter-io.cn",
+				"name":                 "flutter_infra_release",
+				"upstream_url":         "https://storage.flutter-io.cn",
 				"manifest_ttl_seconds": 120,
 			},
 			{
@@ -177,9 +177,9 @@ func TestDownloadStorageCategoryRoutingAndVersionRegistry(t *testing.T) {
 		Visibility:  registry.VisibilityPublic,
 		AuthPolicy:  registry.AuthPolicy{AllowAnonymousRead: true},
 		Config: map[string]any{
-			"storage_name":      "China Flutter Storage",
+			"storage_name":         "China Flutter Storage",
 			"registry_ttl_seconds": 60,
-			"releases_base_url": releasesUpstream.URL,
+			"releases_base_url":    releasesUpstream.URL,
 			"download_storage": []map[string]any{
 				{"name": "flutter_infra_release", "upstream_url": infraUpstream.URL},
 				{"name": "download.flutter.io", "upstream_url": gradleUpstream.URL},
@@ -312,6 +312,26 @@ func TestDownloadStorageCategoryRoutingAndVersionRegistry(t *testing.T) {
 	if artRec.Code != http.StatusOK || !strings.Contains(artRec.Body.String(), "download_storage") {
 		t.Fatalf("expected explorer API to expose download_storage, got %d: %s", artRec.Code, artRec.Body.String())
 	}
+	// Filters use the same path-root categories stored with cached objects.
+	for _, category := range []string{"flutter_infra_release", "download.flutter.io"} {
+		rec := doReq("/api/artifacts?category=" + category)
+		var result struct {
+			Artifacts []flutter.ArtifactRecord `json:"artifacts"`
+			Total     int                      `json:"total"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != 200 || result.Total == 0 {
+			t.Fatalf("category %s: %d %s", category, rec.Code, rec.Body.String())
+		}
+		for _, item := range result.Artifacts {
+			if item.Category != category {
+				t.Fatalf("category %s leaked %s", category, item.Path)
+			}
+		}
+	}
+
 }
 
 func TestVersionRegistryUnavailableUpstream(t *testing.T) {

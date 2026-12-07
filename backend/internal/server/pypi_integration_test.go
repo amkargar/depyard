@@ -63,10 +63,10 @@ func newPyPIUpstream(t *testing.T) *pypiUpstream {
 					"filename": "requests-2.31.0-py3-none-any.whl",
 					"url":      up.srv.URL + "/packages/requests/2.31.0/requests-2.31.0-py3-none-any.whl",
 					"hashes": map[string]string{
-						"sha256": strings.Repeat("a", 64),
+						"sha256": sha256HexOf([]byte("fake-requests-wheel-payload")),
 					},
 					"requires-python": ">=3.7",
-					"size":            1234,
+					"size":            len("fake-requests-wheel-payload"),
 					"upload-time":     "2023-05-22T12:00:00Z",
 				},
 			},

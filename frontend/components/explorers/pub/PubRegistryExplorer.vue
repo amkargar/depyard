@@ -138,15 +138,16 @@ watch(
 
         <!-- Centered pub.dev-style search input -->
         <form class="mt-7 max-w-2xl" @submit.prevent="handleSearch">
-          <div class="relative flex items-center">
-            <Search class="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <UiInput
-              v-model="searchQuery"
-              type="text"
-              placeholder="Search Dart & Flutter packages..."
-              class="w-full"
-            />
-            <UiButton type="submit" class="absolute right-1.5"> Search </UiButton>
+          <div class="flex items-center gap-2">
+            <UiInputGroup>
+              <UiInputGroupInput
+                v-model="searchQuery"
+                type="text"
+                placeholder="Search Dart & Flutter packages..."
+              />
+              <UiInputGroupAddon><Search /></UiInputGroupAddon>
+            </UiInputGroup>
+            <UiButton type="submit"> Search </UiButton>
           </div>
         </form>
       </div>
