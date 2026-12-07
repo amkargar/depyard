@@ -1,12 +1,14 @@
 package pypi_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/amkargar/depyard/backend/internal/registry"
@@ -151,6 +153,81 @@ func TestProxyMetadataIsVerifiedAndCached(t *testing.T) {
 			}
 			if !corrupt && hits != 1 {
 				t.Fatalf("metadata fetched %d times, want once", hits)
+			}
+		})
+	}
+}
+
+func TestProxyPreservesMetadataVerifiesHashAndCachesOffline(t *testing.T) {
+	for _, corrupt := range []bool{false, true} {
+		t.Run(fmt.Sprint(corrupt), func(t *testing.T) {
+			payload := buildWheel(t, "demo", "1.0", ">=3.8")
+			digest := fmt.Sprintf("%x", sha256.Sum256(payload))
+			var hits atomic.Int32
+			var down atomic.Bool
+			up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				if down.Load() {
+					http.Error(w, "offline", 503)
+					return
+				}
+				switch req.URL.Path {
+				case "/custom/simple/demo/":
+					w.Header().Set("Content-Type", "application/vnd.pypi.simple.v1+json")
+					_ = json.NewEncoder(w).Encode(map[string]any{"name": "demo", "files": []map[string]any{{
+						"filename": "demo-1.0-py3-none-any.whl", "url": "../../files/demo.whl",
+						"hashes": map[string]string{"sha256": digest}, "requires-python": ">=3.8",
+						"core-metadata": map[string]string{"sha256": strings.Repeat("a", 64)},
+					}}})
+				case "/custom/files/demo.whl":
+					hits.Add(1)
+					if corrupt {
+						w.Write([]byte("corrupted"))
+					} else {
+						w.Write(payload)
+					}
+				default:
+					http.NotFound(w, req)
+				}
+			}))
+			defer up.Close()
+			reg, _, _ := newTestRegistry(t, registry.ModeProxy, up.URL+"/custom/simple/", nil)
+			rec := doRequest(t, reg, "GET", "/simple/demo/", nil)
+			if rec.Code != 200 {
+				t.Fatalf("index: %d %s", rec.Code, rec.Body.String())
+			}
+			for i := 0; i < 2; i++ {
+				rec = doRequest(t, reg, "GET", "/packages/demo/1.0/demo-1.0-py3-none-any.whl", nil)
+				if corrupt {
+					if rec.Code != 502 {
+						t.Fatalf("corrupt archive accepted: %d", rec.Code)
+					}
+					continue
+				}
+				if rec.Code != 200 || !bytes.Equal(rec.Body.Bytes(), payload) {
+					t.Fatalf("file: %d %s", rec.Code, rec.Body.String())
+				}
+				if rec.Header().Get("Content-Length") != fmt.Sprint(len(payload)) {
+					t.Fatal("missing download length")
+				}
+				down.Store(true)
+			}
+			if !corrupt {
+				if hits.Load() != 1 {
+					t.Fatalf("archive fetched %d times", hits.Load())
+				}
+				rec = doRequest(t, reg, "GET", "/simple/demo/", map[string]string{"Accept": "application/vnd.pypi.simple.v1+json"})
+				var index struct {
+					Files []struct {
+						RequiresPython string            `json:"requires-python"`
+						Metadata       map[string]string `json:"core-metadata"`
+					} `json:"files"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &index); err != nil {
+					t.Fatal(err)
+				}
+				if len(index.Files) != 1 || index.Files[0].RequiresPython != ">=3.8" || index.Files[0].Metadata["sha256"] != strings.Repeat("a", 64) {
+					t.Fatalf("metadata lost after caching: %s", rec.Body.String())
+				}
 			}
 		})
 	}

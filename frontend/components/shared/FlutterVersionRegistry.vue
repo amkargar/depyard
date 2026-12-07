@@ -239,8 +239,10 @@ onMounted(load)
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-2">
         <form class="relative flex-1 min-w-[220px] max-w-md" @submit.prevent>
-          <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <UiInput v-model="search" placeholder="Filter by version, Dart SDK, or commit hash..." />
+          <UiInputGroup>
+            <UiInputGroupInput v-model="search" placeholder="Filter by version, Dart SDK, or commit hash..." />
+            <UiInputGroupAddon><Search /></UiInputGroupAddon>
+          </UiInputGroup>
         </form>
         <UiSelect v-model="channelFilter">
           <UiSelectTrigger class="w-40" aria-label="Filter by channel">

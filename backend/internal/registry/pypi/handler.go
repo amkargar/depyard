@@ -216,7 +216,7 @@ func (r *PyPIRegistry) serveDistribution(w http.ResponseWriter, req *http.Reques
 			return
 		}
 		if _, cErr := r.cacheUpstreamFile(req.Context(), file.ProjectName, file.Version, file.Filename); cErr != nil {
-			writeProblem(w, http.StatusNotFound, "Not Found", "Unknown file.")
+			writeProblem(w, http.StatusBadGateway, "Bad Gateway", cErr.Error())
 			return
 		}
 		f, ref, err = r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
@@ -243,13 +243,13 @@ func (r *PyPIRegistry) serveDistribution(w http.ResponseWriter, req *http.Reques
 // serveMetadata streams the PEP 658 core metadata sidecar of a distribution file.
 func (r *PyPIRegistry) serveMetadata(w http.ResponseWriter, req *http.Request, file *PyFile) {
 	key := metadataArtifactKey(file.ProjectName, file.Version, file.Filename)
-	f, _, err := r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
+	f, ref, err := r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
 	if err != nil && file.HasMetadata && r.canProxy(file.ProjectName) {
 		if fetchErr := r.cacheUpstreamMetadata(req.Context(), file); fetchErr != nil {
 			writeProblem(w, http.StatusBadGateway, "Bad Gateway", fetchErr.Error())
 			return
 		}
-		f, _, err = r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
+		f, ref, err = r.deps.Storage.OpenArtifact(req.Context(), r.inst.ID, key)
 	}
 	if err != nil {
 		writeProblem(w, http.StatusNotFound, "Not Found", "Core metadata is not available for this file.")
@@ -258,6 +258,7 @@ func (r *PyPIRegistry) serveMetadata(w http.ResponseWriter, req *http.Request, f
 	defer f.Close()
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Content-Length", fmt.Sprint(ref.SizeBytes))
 	if file.MetadataDigest != "" {
 		w.Header().Set("X-Checksum-Sha256", file.MetadataDigest)
 	}

@@ -206,15 +206,14 @@ watch(
       <!-- Search -->
       <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
         <form class="relative flex-1" @submit.prevent="handleSearch">
-          <Search
-            class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
-          />
-          <UiInput
-            v-model="searchQuery"
-            type="search"
-            placeholder="Search packages by name…"
-            class="w-full"
-          />
+          <UiInputGroup>
+            <UiInputGroupInput
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search packages by name…"
+            />
+            <UiInputGroupAddon><Search /></UiInputGroupAddon>
+          </UiInputGroup>
         </form>
       </div>
 

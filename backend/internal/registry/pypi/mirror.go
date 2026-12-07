@@ -95,7 +95,7 @@ func (r *PyPIRegistry) syncProjectFromUpstream(ctx context.Context, project stri
 		return false, nil
 	}
 
-	target := base + simpleIndexPath(project)
+	target := upstreamProjectURL(base, project)
 	opts := r.inst.UpstreamRequestOptions(map[string]string{
 		"Accept": "application/vnd.pypi.simple.v1+json, application/vnd.pypi.simple.v1+html;q=0.9, text/html;q=0.8",
 	}, r.upstreamTimeout())
@@ -377,6 +377,11 @@ func (r *PyPIRegistry) cacheUpstreamFile(ctx context.Context, project, version, 
 		return nil, ErrFileNotFound
 	}
 
+	file, err := r.store.GetFile(ctx, r.inst.ID, project, version, filename)
+	if err != nil {
+		return nil, err
+	}
+
 	// Resolve the file's upstream URL from the upstream index.
 	target, err := r.resolveUpstreamFileURL(ctx, project, filename)
 	if err != nil {
@@ -387,7 +392,7 @@ func (r *PyPIRegistry) cacheUpstreamFile(ctx context.Context, project, version, 
 	}
 	// An upstream index may advertise a relative or absolute URL; resolve it
 	// against the upstream base so the request always targets the upstream host.
-	target = resolveAgainstBase(base, target)
+	target = resolveAgainstBase(upstreamProjectURL(base, project), target)
 
 	opts := r.inst.UpstreamRequestOptions(nil, r.upstreamTimeout())
 	resp, err := r.deps.Upstream.GetWithOptions(ctx, target, opts)
@@ -399,42 +404,26 @@ func (r *PyPIRegistry) cacheUpstreamFile(ctx context.Context, project, version, 
 		return nil, fmt.Errorf("upstream file returned status %d", resp.StatusCode)
 	}
 
-	// Buffer the file so its digest can be verified before it is stored.
-	data, err := io.ReadAll(io.LimitReader(resp.Body, r.cfg.MaxFileSizeBytes+1))
+	// Stream to disk and verify the index's hash before serving it. Large wheels
+	// must not require several copies of the entire archive in process memory.
+	var expectedSize *int64
+	if resp.ContentLength >= 0 {
+		expectedSize = &resp.ContentLength
+	}
+	result, err := r.deps.Storage.PutArtifact(ctx, storage.PutArtifactInput{
+		RegistryID: r.inst.ID, ArtifactKey: artifactKey(project, version, filename),
+		Origin: storage.OriginCached, ExpectedDigest: file.Digest,
+		ExpectedSize: expectedSize, MaxArtifactBytes: r.cfg.MaxFileSizeBytes,
+		RegistryQuota: r.inst.StorageQuotaBytes, Reader: resp.Body,
+	})
 	if err != nil {
-		return nil, err
-	}
-	if int64(len(data)) > r.cfg.MaxFileSizeBytes {
-		return nil, fmt.Errorf("upstream file exceeds the maximum allowed size")
-	}
-
-	digest := sha256Hex(data)
-	if _, err := r.storeArtifact(ctx,
-		artifactKey(project, version, filename),
-		strings.NewReader(string(data)),
-		digest,
-		storage.OriginCached,
-	); err != nil {
 		return nil, err
 	}
 
 	now := time.Now().UTC()
-	file := &PyFile{
-		ID:            newID(),
-		RegistryID:    r.inst.ID,
-		ProjectName:   project,
-		Version:       version,
-		Filename:      filename,
-		Packagetype:   packagetypeForFilename(filename),
-		PythonVersion: pythonTagForFilename(filename),
-		Digest:        digest,
-		MD5Digest:     md5Hex(data),
-		SizeBytes:     int64(len(data)),
-		Origin:        OriginCached,
-		UploadTime:    now,
-		CachedAt:      &now,
-		CreatedAt:     now,
-	}
+	file.Digest = result.Ref.Digest
+	file.SizeBytes = result.Ref.SizeBytes
+	file.CachedAt = &now
 	if err := r.store.UpsertFile(ctx, file); err != nil {
 		return nil, err
 	}
@@ -448,7 +437,7 @@ func (r *PyPIRegistry) resolveUpstreamFileURL(ctx context.Context, project, file
 	if base == "" {
 		return "", nil
 	}
-	target := base + simpleIndexPath(project)
+	target := upstreamProjectURL(base, project)
 	opts := r.inst.UpstreamRequestOptions(map[string]string{
 		"Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.8",
 	}, r.upstreamTimeout())
@@ -510,13 +499,15 @@ func resolveAgainstBase(base, target string) string {
 	if target == "" {
 		return ""
 	}
-	if strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://") {
-		return target
+	b, err := url.Parse(base)
+	if err != nil {
+		return ""
 	}
-	if !strings.HasPrefix(target, "/") {
-		target = "/" + target
+	u, err := url.Parse(target)
+	if err != nil {
+		return ""
 	}
-	return strings.TrimRight(base, "/") + target
+	return b.ResolveReference(u).String()
 }
 
 // parseMetadataHash extracts the metadata digest from a PEP 691/714 metadata
@@ -569,7 +560,7 @@ func (r *PyPIRegistry) cacheUpstreamMetadata(ctx context.Context, file *PyFile) 
 	if target == "" {
 		return fmt.Errorf("upstream metadata URL is unavailable")
 	}
-	u, err := url.Parse(resolveAgainstBase(strings.TrimRight(r.inst.UpstreamURL, "/"), target))
+	u, err := url.Parse(resolveAgainstBase(upstreamProjectURL(r.inst.UpstreamURL, file.ProjectName), target))
 	if err != nil {
 		return err
 	}
@@ -586,4 +577,12 @@ func (r *PyPIRegistry) cacheUpstreamMetadata(ctx context.Context, file *PyFile) 
 	}
 	_, err = r.storeArtifact(ctx, metadataArtifactKey(file.ProjectName, file.Version, file.Filename), resp.Body, file.MetadataDigest, storage.OriginCached)
 	return err
+}
+
+func upstreamProjectURL(base, project string) string {
+	base = strings.TrimRight(base, "/")
+	if strings.HasSuffix(base, "/simple") {
+		return base + "/" + project + "/"
+	}
+	return base + simpleIndexPath(project)
 }

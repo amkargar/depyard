@@ -70,10 +70,10 @@ const setupSnippet = computed(() => {
 
 const categories = [
   { key: '', label: 'All Cached Objects' },
-  { key: 'releases', label: 'SDK Releases' },
-  { key: 'engine', label: 'Engine & Infra' },
-  { key: 'gradle', label: 'Gradle / Maven' },
-  { key: 'dart-sdk', label: 'Dart SDK' },
+  { key: 'flutter_infra_release', label: 'SDK Releases' },
+  { key: 'flutter_infra', label: 'Engine & Infra' },
+  { key: 'download.flutter.io', label: 'Gradle / Maven' },
+  { key: 'dart-archive', label: 'Dart SDK' },
 ]
 
 const quickManifests = [
@@ -192,13 +192,14 @@ watch(
         <!-- Search bar -->
         <form class="mt-6 max-w-2xl flex items-center gap-2" @submit.prevent="handleSearch">
           <div class="relative flex-1">
-            <Search class="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
-            <UiInput
-              v-model="searchQuery"
-              type="text"
-              placeholder="Filter cached storage paths (e.g. releases_linux.json, flutter_engine, .jar)..."
-              class="w-full"
-            />
+            <UiInputGroup>
+              <UiInputGroupInput
+                v-model="searchQuery"
+                type="text"
+                placeholder="Filter cached storage paths (e.g. releases_linux.json, flutter_engine, .jar)..."
+              />
+              <UiInputGroupAddon><Search /></UiInputGroupAddon>
+            </UiInputGroup>
           </div>
           <UiButton type="submit"> Filter </UiButton>
         </form>

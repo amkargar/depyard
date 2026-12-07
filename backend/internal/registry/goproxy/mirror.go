@@ -207,9 +207,6 @@ func (r *GoRegistry) syncModuleFromUpstream(ctx context.Context, modulePath stri
 	}
 
 	versions := parseVersionList(string(body))
-	if len(versions) == 0 {
-		return nil, nil, ErrModuleNotFound
-	}
 
 	existingVersions := make(map[string]*GoVersion)
 	if existing != nil {
@@ -255,6 +252,12 @@ func (r *GoRegistry) syncModuleFromUpstream(ctx context.Context, modulePath stri
 			return nil, nil, err
 		}
 		stored = append(stored, v)
+		delete(existingVersions, version)
+	}
+	// @v/list omits pseudo-versions; keep versions resolved via exact .info.
+	for _, v := range existingVersions {
+		stored = append(stored, v)
+		totalSize += v.ZipSize
 	}
 	SortVersionsAscending(stored)
 
@@ -389,13 +392,7 @@ func (r *GoRegistry) ensureZipCached(ctx context.Context, modulePath, version st
 	}
 
 	// Ensure the version metadata is known.
-	ver, err := r.store.GetVersion(ctx, r.inst.ID, modulePath, version)
-	if errors.Is(err, ErrVersionNotFound) && r.inst.Mode != registry.ModeHosted {
-		if _, _, fetchErr := r.getOrFetchModule(ctx, modulePath); fetchErr != nil {
-			return nil, false, fetchErr
-		}
-		ver, err = r.store.GetVersion(ctx, r.inst.ID, modulePath, version)
-	}
+	ver, err := r.resolveVersion(ctx, modulePath, version)
 	if err != nil {
 		return nil, false, err
 	}
@@ -478,4 +475,62 @@ func (r *GoRegistry) recalcModuleSize(ctx context.Context, modulePath string) in
 // MatchModulePattern matches a module path against a policy pattern.
 func MatchModulePattern(pattern, modulePath string) bool {
 	return matchModulePattern(pattern, modulePath)
+}
+
+// fetchVersion resolves exact versions independently of the tag list. An empty
+// version requests @latest, which is essential for modules with no release tags.
+func (r *GoRegistry) fetchVersion(ctx context.Context, modulePath, version string) (*GoVersion, error) {
+	target := r.upstreamURL(modulePath, url.PathEscape(version)+".info")
+	if version == "" {
+		target = r.upstreamBase() + "/" + escapeModulePath(modulePath) + "/@latest"
+	}
+	resp, err := r.deps.Upstream.GetWithOptions(ctx, target, r.inst.UpstreamRequestOptions(nil, r.upstreamTimeout()))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == 404 || resp.StatusCode == 410 {
+		return nil, ErrVersionNotFound
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("upstream returned HTTP %d", resp.StatusCode)
+	}
+	var info VersionInfo
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&info); err != nil {
+		return nil, err
+	}
+	if !isValidVersion(info.Version) || (version != "" && info.Version != version) || info.Time.IsZero() {
+		return nil, fmt.Errorf("invalid upstream version info")
+	}
+	if existing, err := r.store.GetVersion(ctx, r.inst.ID, modulePath, info.Version); err == nil {
+		return existing, nil
+	}
+	now := time.Now().UTC()
+	ver := &GoVersion{ID: versionDocID(r.inst.ID, modulePath, info.Version), RegistryID: r.inst.ID,
+		ModulePath: modulePath, Version: info.Version, InfoTime: info.Time, PublishedAt: info.Time,
+		CreatedAt: now, Origin: storage.OriginCached, UpstreamZip: r.upstreamURL(modulePath, url.PathEscape(info.Version)+".zip")}
+	if err := r.store.UpsertVersion(ctx, ver); err != nil {
+		return nil, err
+	}
+	mod, err := r.store.GetModule(ctx, r.inst.ID, modulePath)
+	if err != nil && !errors.Is(err, ErrModuleNotFound) {
+		return nil, err
+	}
+	if mod == nil {
+		mod = &GoModule{ID: moduleDocID(r.inst.ID, modulePath), RegistryID: r.inst.ID, Path: modulePath, Origin: storage.OriginCached, CreatedAt: now}
+	}
+	versions, err := r.store.ListVersions(ctx, r.inst.ID, modulePath)
+	if err != nil {
+		return nil, err
+	}
+	SortVersionsAscending(versions)
+	mod.VersionCount = len(versions)
+	if len(versions) > 0 {
+		mod.LatestVersion = versions[len(versions)-1].Version
+	}
+	mod.UpdatedAt = now
+	if err := r.store.UpsertModule(ctx, mod); err != nil {
+		return nil, err
+	}
+	return ver, nil
 }
